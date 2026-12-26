@@ -4,6 +4,29 @@ All notable changes to `syzygy-example-flutter` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - 2026-12-26
+
+The app is rebuilt from `syzygy-base-flutter` 3.5.0, plus a demo Features screen.
+
+### Added
+- Real login, token refresh and logout against a configurable API base URL, with the session kept in the Keychain / Keystore and restored at launch
+- A Features screen with six offline demos: networking with a server error and retry, single-flight token refresh, the Core event bus, a Core state store, AI streaming with cancel, and theme switching with a second colour set
+- A Settings screen, dark mode, `config/dev.json` and `config/prod.json`, a crash-reporting hook, Android R8 and release signing placeholders
+- Tests for the demo logic and the Features screen
+
+### Changed
+- **Breaking:** requires Syzygy Foundation, Core, Services, AI and UI 3.5.0
+- **Breaking:** the demo login is now `demo@syzygy.dev` / `demo1234` and works in debug builds only. Release builds need `API_BASE_URL`, and `--dart-define=SYZYGY_DEMO_LOGIN` is no longer read
+- **Breaking:** `appContainer` is a `SyzygyContainer`; `initDI` restores the session
+- **Breaking:** `AuthRepository` returns no user and throws `AuthFailure`; `LoginCubit` takes an `AuthRepository`
+- **Breaking:** `createRouter(session)` replaces the previous router, and `App` is in `lib/app.dart`
+- **Breaking:** the AI demo uses `OpenAICompatibleProvider` with an in-app transport
+- go_router 17
+
+### Removed
+- **Breaking:** `AuthUseCase`, the in-memory demo auth repository, `OfflineLLMProvider`, the unused network, storage, theme and extension files, and `equatable`
+- The empty `RunnerTests` target and the duplicate debug and profile manifests
+
 ## [3.0.0] - 2026-10-18
 
 ### Added
