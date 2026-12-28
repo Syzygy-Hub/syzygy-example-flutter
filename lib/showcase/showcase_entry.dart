@@ -20,12 +20,16 @@ class ShowcaseEntry extends StatefulWidget {
     required this.summary,
     required this.actions,
     this.inputLabel,
+    this.control,
   });
 
   final String title;
   final String summary;
   final List<ShowcaseAction> actions;
   final String? inputLabel;
+
+  /// A control that is not a button, shown above the buttons.
+  final Widget? control;
 
   @override
   State<ShowcaseEntry> createState() => _ShowcaseEntryState();
@@ -72,6 +76,7 @@ class _ShowcaseEntryState extends State<ShowcaseEntry> {
                 controller: _input,
                 decoration: InputDecoration(labelText: label),
               ),
+            ?widget.control,
             Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
