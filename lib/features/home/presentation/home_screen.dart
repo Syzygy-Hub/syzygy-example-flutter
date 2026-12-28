@@ -25,6 +25,13 @@ class HomeScreen extends StatelessWidget {
               onTap: () => context.go(AppRoutes.features),
             ),
             ListRow(
+              title: 'Foundation',
+              subtitle: 'Every Foundation feature',
+              leading: const Icon(Icons.layers_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(AppRoutes.foundationShowcase),
+            ),
+            ListRow(
               title: 'Settings',
               subtitle: 'Environment and sign out',
               leading: const Icon(Icons.settings_outlined),

@@ -5,6 +5,7 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/features/presentation/features_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../showcase/foundation/foundation_showcase_screen.dart';
 
 /// Route paths.
 abstract final class AppRoutes {
@@ -12,6 +13,7 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const settings = '/settings';
   static const features = '/features';
+  static const foundationShowcase = '/showcase/foundation';
 }
 
 /// The router redirects whenever [session] changes, so screens never navigate
@@ -36,6 +38,10 @@ GoRouter createRouter(AuthSession session) => GoRouter(
         GoRoute(
           path: 'features',
           builder: (context, state) => const FeaturesScreen(),
+        ),
+        GoRoute(
+          path: 'showcase/foundation',
+          builder: (context, state) => const FoundationShowcaseScreen(),
         ),
         GoRoute(
           path: 'settings',
