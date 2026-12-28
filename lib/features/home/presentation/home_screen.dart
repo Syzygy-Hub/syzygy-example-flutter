@@ -53,6 +53,13 @@ class HomeScreen extends StatelessWidget {
               onTap: () => context.go(AppRoutes.uiShowcase),
             ),
             ListRow(
+              title: 'AI',
+              subtitle: 'Chat, tools, memory and connectors',
+              leading: const Icon(Icons.auto_awesome_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(AppRoutes.aiShowcase),
+            ),
+            ListRow(
               title: 'Settings',
               subtitle: 'Environment and sign out',
               leading: const Icon(Icons.settings_outlined),
