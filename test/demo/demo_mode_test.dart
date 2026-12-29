@@ -248,6 +248,26 @@ void main() {
   });
 
   group('on screen', () {
+    testWidgets('a choice that cannot be saved is said, and nothing changes', (
+      tester,
+    ) async {
+      settings.failWrites = true;
+      await startDemoApp(tester, signedIn: true, settings: settings);
+      await tapText(tester, 'Settings');
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Turn off');
+
+      expect(
+        find.text('Demo mode could not be changed. Please try again.'),
+        findsOneWidget,
+      );
+      expect(isDemo(), isTrue);
+      expect(signedIn(), isFalse);
+      expect(find.byType(Badge), findsOneWidget);
+      expect(demoModeNotSaved, isFalse);
+    });
+
     testWidgets('the badge has its own space on every screen', (tester) async {
       final semantics = tester.ensureSemantics();
       tester.view.padding = const FakeViewPadding(top: 90);

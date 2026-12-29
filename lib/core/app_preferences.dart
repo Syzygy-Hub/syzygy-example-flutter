@@ -4,28 +4,29 @@ import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart';
 
 /// The settings kept in ordinary storage. Secrets never go here.
 class AppPreferences {
-  const AppPreferences(this._storage);
+  const AppPreferences(this.storage);
 
   static const _demoMode = StorageKey('demo_mode', BoolStorageCodec());
   static const _appearance = StorageKey('appearance', StringStorageCodec());
 
-  final StorageProvider _storage;
+  /// For settings that a feature keeps itself.
+  final StorageProvider storage;
 
   /// On unless it was turned off. An unreadable value means on.
   Future<bool> isDemoMode() async {
     try {
-      return await _storage.get(_demoMode) ?? true;
+      return await storage.get(_demoMode) ?? true;
     } catch (_) {
       return true;
     }
   }
 
-  Future<void> setDemoMode(bool on) => _storage.set(on, _demoMode);
+  Future<void> setDemoMode(bool on) => storage.set(on, _demoMode);
 
   /// Follows the system unless another choice was saved.
   Future<ThemeMode> appearance() async {
     try {
-      final name = await _storage.get(_appearance);
+      final name = await storage.get(_appearance);
       return ThemeMode.values.asNameMap()[name] ?? ThemeMode.system;
     } catch (_) {
       return ThemeMode.system;
@@ -33,7 +34,7 @@ class AppPreferences {
   }
 
   Future<void> setAppearance(ThemeMode mode) =>
-      _storage.set(mode.name, _appearance);
+      storage.set(mode.name, _appearance);
 }
 
 /// Foundation's [StorageProvider] over `shared_preferences`.

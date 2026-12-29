@@ -45,7 +45,7 @@ void main() {
     await startDemoApp(tester);
     await tapText(tester, 'Settings');
     expect(find.text(AppConstants.version), findsOneWidget);
-    expect(find.text('dev'), findsOneWidget);
+    expect(find.text('Debug'), findsOneWidget);
     expect(find.text('Sign out'), findsNothing);
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();

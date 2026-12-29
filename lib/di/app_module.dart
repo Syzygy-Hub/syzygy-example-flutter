@@ -13,10 +13,13 @@ import '../core/api_client.dart';
 import '../core/app_preferences.dart';
 import '../core/crash_reporting.dart';
 import '../core/log_analytics.dart';
+import '../core/prefixed_secure_store.dart';
 import '../core/secure_store.dart';
 import '../demo/demo_backend.dart';
-import '../demo/demo_secure_store.dart';
 import '../features/activity/data/activity_repository.dart';
+import '../features/assistant/data/ai_settings_store.dart';
+import '../features/assistant/data/assistant_configuration.dart';
+import '../features/assistant/presentation/assistant_chat.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/data/auth_session.dart';
 import '../features/auth/domain/auth_repository.dart';
@@ -35,8 +38,14 @@ List<Object Function()> registeredResolvers = [];
 /// Goes up when the dependencies were built again. `App` then starts over.
 final ValueNotifier<int> appGeneration = ValueNotifier(0);
 
+/// Set when a new Demo mode value could not be saved. `App` tells the user and
+/// sets it back.
+bool demoModeNotSaved = false;
+
 /// The same one for the whole run: the crash handlers hold on to it.
 const CrashReporter _crashReporter = NoOpCrashReporter();
+
+const _demoPrefix = 'demo.';
 
 typedef _Dependencies = ({
   SyzygyContainer container,
@@ -58,19 +67,23 @@ Future<void> initDI({
   HttpTransport? transport,
   StorageProvider? preferences,
   Duration demoDelay = DemoBackend.defaultDelay,
+  AITransport? aiTransport,
 }) => _initialization ??= () async {
   final appConfig = config ?? AppConfig.fromEnvironment();
   final appPreferences = AppPreferences(
     preferences ?? SharedPreferencesStorage(),
   );
   final store = secureStore ?? const FlutterSecureStoreAdapter();
-  _demoStorage = SecureStorageProvider(adapter: DemoSecureStore(store));
+  _demoStorage = SecureStorageProvider(
+    adapter: PrefixedSecureStore(store, _demoPrefix),
+  );
   _build = () => _buildDependencies(
     appConfig,
     store,
     transport,
     appPreferences,
     demoDelay,
+    aiTransport,
   );
   _use(await _build());
 }();
@@ -106,6 +119,7 @@ Future<void> _switchDemoMode(bool on) async {
     await old.resolve<AppPreferences>().setDemoMode(on);
   } catch (error) {
     // The mode then stays what it was.
+    demoModeNotSaved = true;
     logger.error('Could not save Demo mode', error: error);
   }
 
@@ -125,6 +139,7 @@ Future<_Dependencies> _buildDependencies(
   HttpTransport? transport,
   AppPreferences preferences,
   Duration demoDelay,
+  AITransport? aiTransport,
 ) async {
   final container = SyzygyContainer();
   final resolvers = <Object Function()>[];
@@ -155,7 +170,9 @@ Future<_Dependencies> _buildDependencies(
 
   // Services. In Demo mode no real transport exists, whatever the address.
   register<SecureStoreAdapter>(
-    (_) => server.isDemo ? DemoSecureStore(secureStore) : secureStore,
+    (_) => server.isDemo
+        ? PrefixedSecureStore(secureStore, _demoPrefix)
+        : secureStore,
   );
   register<StorageProvider>(
     (c) => SecureStorageProvider(
@@ -241,11 +258,38 @@ Future<_Dependencies> _buildDependencies(
     (c) => ActivityRepository(c.resolve<ApiClient>()),
   );
 
+  // The assistant. Its settings and keys are the same in either mode.
+  register<AssistantConfiguration>(
+    (c) => AssistantConfiguration(
+      isDemoMode: server.isDemo,
+      store: AiSettingsStore(
+        settings: preferences.storage,
+        keys: SecureStorageProvider(
+          adapter: PrefixedSecureStore(secureStore, 'ai.'),
+          logger: c.resolve<Logger>(),
+        ),
+      ),
+      demoProvider: c.resolve<LLMProvider>(),
+      transport: aiTransport,
+    ),
+  );
+  register<AssistantChat>((c) {
+    final configuration = c.resolve<AssistantConfiguration>();
+    final chat = AssistantChat(
+      configuration,
+      c.resolve<AppearanceController>().setMode,
+    );
+    configuration.onProviderChange = chat.clear;
+    return chat;
+  });
+
+  await container.resolve<AssistantConfiguration>().load();
   final session = container.resolve<AuthSession>();
   await session.restore();
   // Screens drop their own state when the router closes them on sign-out.
   session.addListener(() {
     if (session.isSignedIn) return;
+    container.resolve<AssistantChat>().clear();
     unawaited(container.resolve<NamespacedMemoryManager>().clear());
   });
   return (container: container, resolvers: resolvers);
@@ -253,6 +297,8 @@ Future<_Dependencies> _buildDependencies(
 
 void _dispose(SyzygyContainer container) {
   container.resolve<AuthSession>().dispose();
+  container.resolve<AssistantChat>().dispose();
+  container.resolve<AssistantConfiguration>().dispose();
   container.resolve<AppearanceController>().dispose();
   container.resolve<TokenAuthProvider>().dispose();
   container.resolve<HttpNetworkClient>().dispose();

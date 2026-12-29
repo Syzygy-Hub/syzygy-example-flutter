@@ -1,9 +1,11 @@
 import 'package:go_router/go_router.dart';
 
 import '../features/activity/presentation/activity_screen.dart';
+import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/auth/data/auth_session.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/settings/ai_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../showcase/ai/ai_showcase_screen.dart';
 import '../showcase/core/core_showcase_screen.dart';
@@ -17,7 +19,9 @@ import '../showcase/ui/ui_showcase_screen.dart';
 abstract final class AppRoutes {
   static const home = '/';
   static const activity = '/activity';
+  static const assistant = '/assistant';
   static const settings = '/settings';
+  static const aiSettings = '/settings/ai';
   static const showcase = '/showcase';
   static const together = '/showcase/together';
   static const foundationShowcase = '/showcase/foundation';
@@ -31,6 +35,7 @@ abstract final class AppRoutes {
   /// Settings opened from the sign-in screen. Everything under [login] can be
   /// reached signed out, and only then.
   static const loginSettings = '/login/settings';
+  static const loginAiSettings = '/login/settings/ai';
 }
 
 /// The router redirects whenever [session] changes, so screens never navigate
@@ -49,12 +54,7 @@ GoRouter createRouter(AuthSession session) => GoRouter(
     GoRoute(
       path: AppRoutes.login,
       builder: (context, state) => const LoginScreen(),
-      routes: [
-        GoRoute(
-          path: 'settings',
-          builder: (context, state) => const SettingsScreen(),
-        ),
-      ],
+      routes: [_settingsRoute()],
     ),
     GoRoute(
       path: AppRoutes.home,
@@ -64,9 +64,10 @@ GoRouter createRouter(AuthSession session) => GoRouter(
           path: 'activity',
           builder: (context, state) => const ActivityScreen(),
         ),
+        _settingsRoute(),
         GoRoute(
-          path: 'settings',
-          builder: (context, state) => const SettingsScreen(),
+          path: 'assistant',
+          builder: (context, state) => const AssistantScreen(),
         ),
         GoRoute(
           path: 'showcase',
@@ -100,5 +101,14 @@ GoRouter createRouter(AuthSession session) => GoRouter(
         ),
       ],
     ),
+  ],
+);
+
+/// Settings, below both the sign-in screen and Home.
+GoRoute _settingsRoute() => GoRoute(
+  path: 'settings',
+  builder: (context, state) => const SettingsScreen(),
+  routes: [
+    GoRoute(path: 'ai', builder: (context, state) => const AiSettingsScreen()),
   ],
 );

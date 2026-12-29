@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:syzygy_ai_flutter/syzygy_ai_flutter.dart';
 import 'package:syzygy_example/app.dart';
 import 'package:syzygy_example/config/app_config.dart';
 import 'package:syzygy_example/demo/demo_backend.dart';
@@ -17,7 +19,7 @@ MockStorageProvider preferences({bool? demoMode}) {
   return storage;
 }
 
-/// Shows the app in Demo mode, as on a first start.
+/// Shows the app as on a first start: in Demo mode, unless [settings] says no.
 Future<void> startDemoApp(
   WidgetTester tester, {
   bool signedIn = false,
@@ -25,6 +27,7 @@ Future<void> startDemoApp(
   SecureStoreAdapter? secureStore,
   HttpTransport? transport,
   StorageProvider? settings,
+  AITransport? ai,
 }) async {
   addTearDown(resetDI);
   await initDI(
@@ -33,6 +36,7 @@ Future<void> startDemoApp(
     transport: transport ?? RecordingTransport(),
     preferences: settings ?? preferences(),
     demoDelay: Duration.zero,
+    aiTransport: ai,
   );
   if (signedIn) {
     await appContainer.resolve<AuthRepository>().login(
@@ -63,6 +67,14 @@ Future<void> startRealApp(WidgetTester tester, FakeServer server) async {
 
 Future<void> tapText(WidgetTester tester, String text) async {
   final target = find.text(text);
+  // A long list only builds the rows near the screen.
+  if (target.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      target,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);

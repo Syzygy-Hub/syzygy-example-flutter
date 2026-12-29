@@ -49,6 +49,21 @@ class _ShellState extends State<_Shell> {
     final current = WidgetsBinding.instance.lifecycleState;
     if (current != null) forward(current);
     _lifecycle = AppLifecycleListener(onStateChange: forward);
+    if (demoModeNotSaved) {
+      demoModeNotSaved = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tellNotSaved());
+    }
+  }
+
+  void _tellNotSaved() {
+    final context = _router.routerDelegate.navigatorKey.currentContext;
+    if (context == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      AppSnackbar.build(
+        context,
+        message: 'Demo mode could not be changed. Please try again.',
+      ),
+    );
   }
 
   @override

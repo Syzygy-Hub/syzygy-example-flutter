@@ -31,6 +31,13 @@ class HomeScreen extends StatelessWidget {
                 onTap: () => context.go(AppRoutes.activity),
               ),
               ListRow(
+                title: 'Assistant',
+                subtitle: 'Chat, and change the theme by asking',
+                leading: const Icon(Icons.auto_awesome_outlined),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go(AppRoutes.assistant),
+              ),
+              ListRow(
                 title: 'Showcase',
                 subtitle: 'Try the Syzygy libraries',
                 leading: const Icon(Icons.widgets_outlined),

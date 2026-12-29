@@ -17,7 +17,7 @@ void main() {
   test('every registered type resolves', () async {
     await init();
 
-    expect(registeredResolvers, hasLength(27));
+    expect(registeredResolvers, hasLength(29));
     for (final resolve in registeredResolvers) {
       expect(resolve, returnsNormally);
     }

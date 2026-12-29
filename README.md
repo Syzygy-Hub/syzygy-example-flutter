@@ -30,6 +30,10 @@ flutter run --dart-define-from-file=config/dev.json
 
 Demo mode is on until you turn it off in Settings, in debug and release builds. While it is on, a backend inside the app answers every request, whatever server address is set, and a "Demo" badge shows on every screen. "Use the demo account" fills in `demo@syzygy.dev` / `demo1234`. These are demo values, not secrets. Turning it off signs the demo user out and clears the demo data; a real session is kept while Demo mode is on.
 
+### Assistant and AI Settings
+
+**Assistant** chats with the provider chosen under Settings, **AI Settings**: "Demo", "OpenAI-style", "Claude" or "Custom". Ask for "dark mode" to see a tool call change the theme. The demo assistant runs inside the app; it is used in Demo mode and whenever no key is saved. Keys are kept in the Keychain or Keystore only, but a key stored on a device can be extracted: a production app should call its own server. For another service, copy `lib/features/assistant/data/custom_service.dart`.
+
 ## Showcase
 
 Sign in, then open **Showcase** from the home screen: one page for each layer, and **Together** for the demos below. Everything runs inside the app, with no network and no API keys.

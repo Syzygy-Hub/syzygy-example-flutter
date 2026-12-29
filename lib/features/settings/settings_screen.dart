@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:syzygy_core_flutter/syzygy_core_flutter.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../../config/app_config.dart';
 import '../../config/app_server.dart';
 import '../../core/constants/app_constants.dart';
 import '../../di/app_module.dart';
 import '../../theme/appearance_controller.dart';
+import '../../navigation/app_router.dart';
+import '../assistant/data/assistant_configuration.dart';
 import '../auth/data/auth_session.dart';
 import '../auth/domain/auth_repository.dart';
 
@@ -32,7 +35,8 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final server = appContainer.resolve<AppServer>();
-    final environment = appContainer.resolve<AppConfig>().environment;
+    final environment = appContainer.resolve<ConfigRegistry>().environment.name;
+    final assistant = appContainer.resolve<AssistantConfiguration>();
     final signedIn = appContainer.resolve<AuthSession>().isSignedIn;
 
     return Scaffold(
@@ -50,9 +54,24 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const _AppearancePicker(),
+            ListenableBuilder(
+              listenable: assistant,
+              builder: (context, _) => ListRow(
+                title: 'AI Settings',
+                subtitle: assistant.label,
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go(
+                  signedIn ? AppRoutes.aiSettings : AppRoutes.loginAiSettings,
+                ),
+              ),
+            ),
             const SectionHeader(title: 'About'),
             const ListRow(title: 'Version', subtitle: AppConstants.version),
-            ListRow(title: 'Environment', subtitle: environment.name),
+            ListRow(
+              title: 'Environment',
+              subtitle:
+                  '${environment[0].toUpperCase()}${environment.substring(1)}',
+            ),
             ListRow(title: 'Server', subtitle: server.description),
             if (signedIn) ...[
               const SizedBox(height: AppSpacing.lg),
