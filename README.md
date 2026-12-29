@@ -1,4 +1,4 @@
-[![Flutter](https://img.shields.io/badge/Flutter-Dart-7F77DD?style=flat)](https://flutter.dev/) [![Dart](https://img.shields.io/badge/Dart-3.9-1D9E75?logo=dart&logoColor=white&style=flat)](https://dart.dev) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-example-flutter/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+[![Flutter](https://img.shields.io/badge/Flutter-Dart-7F77DD?style=flat)](https://flutter.dev/) [![Dart](https://img.shields.io/badge/Dart-3.9-1D9E75?logo=dart&logoColor=white&style=flat)](https://dart.dev) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-example-flutter/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.7-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Syzygy-Hub/.github/main/brand/assets/banners/syzygy-banner-dark-1200.png">
@@ -7,7 +7,7 @@
 
 # syzygy-example-flutter
 
-A Flutter example app (Dart): the [Syzygy Base](https://github.com/Syzygy-Hub/syzygy-base-flutter) 3.5.0 app, with login, session handling, navigation and theming, plus a Features screen that tries the libraries out.
+A Flutter example app (Dart): the [Syzygy Base](https://github.com/Syzygy-Hub/syzygy-base-flutter) skeleton grown into an app, with sign-in, activity, settings and a Demo mode, plus a showcase that tries the libraries out. It is 3.5.7 and needs the 3.5.7 libraries.
 
 > This is an example application. It is **not published** to any package registry. Its only release artefact is a GitHub Release.
 
@@ -26,13 +26,13 @@ flutter pub get
 flutter run --dart-define-from-file=config/dev.json
 ```
 
-### Demo login
+### Demo mode
 
-In a debug build with no API base URL, the login screen says "Demo mode" and accepts `demo@syzygy.dev` / `demo1234`. No server is contacted. These are demo values, not secrets. Release builds do not have a demo login.
+Demo mode is on until you turn it off in Settings, in debug and release builds. While it is on, a backend inside the app answers every request, whatever server address is set, and a "Demo" badge shows on every screen. "Use the demo account" fills in `demo@syzygy.dev` / `demo1234`. These are demo values, not secrets. Turning it off signs the demo user out and clears the demo data; a real session is kept while Demo mode is on.
 
-## Features screen
+## Showcase
 
-Sign in, then open **Features** from the home screen. Everything runs inside the app, with no network and no API keys.
+Sign in, then open **Showcase** from the home screen: one page for each layer, and **Together** for the demos below. Everything runs inside the app, with no network and no API keys.
 
 | Demo | What it shows | Libraries |
 |---|---|---|
@@ -43,24 +43,28 @@ Sign in, then open **Features** from the home screen. Everything runs inside the
 | Streaming | A reply arriving word by word, with Cancel | AI `OpenAICompatibleProvider`, `AICancellationToken` |
 | Theme | System, light or dark, in two colour sets | UI `SyzygyTheme`, `SyzygyThemeProvider` |
 
-The fake servers are in `lib/features/features/data/`. The token refresh demo has its own sample token in memory and does not touch your session. The theme choice is not saved.
+The fake servers are in `lib/showcase/together/`. The token refresh demo has its own sample token in memory and does not touch your session. The theme demo changes a preview panel only.
 
 ## Point it at your server
 
-Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, then pass the matching file:
+Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matching file, and turn Demo mode off in Settings:
 
 ```sh
 flutter run --dart-define-from-file=config/dev.json
 flutter build appbundle --dart-define-from-file=config/prod.json
 ```
 
-The URL must use `https` (debug builds also accept `http` for a local server). A release build with no usable URL refuses login with "API base URL not configured".
+The URL must use `https` (debug builds also accept `http` for a local server). With no usable URL, sign-in is refused with "API base URL not configured".
 
 | Request | Body | Response |
 |---|---|---|
 | `POST {base}/auth/login` | JSON `{"email", "password"}` | `{"access_token", "refresh_token", "expires_in"}` |
 | `POST {base}/auth/refresh` | form `grant_type=refresh_token&refresh_token=...` | same as login |
 | `POST {base}/auth/logout` | JSON `{"refresh_token"}`, bearer access token | ignored |
+| `GET {base}/me` | bearer access token | `{"name", "email"}` |
+| `GET {base}/items?page=1&page_size=20` | bearer access token | `{"items": [{"id", "title", "created_at"}], "page", "page_size", "total"}` |
+
+Pages start at 1 and are newest first. `id` is a string and `created_at` is ISO 8601, such as `2026-03-05T11:55:00Z`. The access token is only ever attached over `https`.
 
 ## Before you release
 

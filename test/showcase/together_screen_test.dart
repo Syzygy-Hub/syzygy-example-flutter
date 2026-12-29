@@ -1,33 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:syzygy_example/app.dart';
-import 'package:syzygy_example/config/app_config.dart';
 import 'package:syzygy_example/di/app_module.dart';
 import 'package:syzygy_example/features/auth/data/auth_session.dart';
-import 'package:syzygy_example/features/auth/data/demo_transport.dart';
-import 'package:syzygy_example/features/auth/domain/auth_repository.dart';
-import 'package:syzygy_example/theme/theme_controller.dart';
+import 'package:syzygy_example/showcase/together/theme_demo.dart';
+import 'package:syzygy_example/theme/appearance_controller.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../support/fakes.dart';
+import '../support/app_harness.dart';
 
 void main() {
-  tearDown(resetDI);
-
-  testWidgets('every demo works from the Features screen', (tester) async {
+  testWidgets('every demo works from the Together screen', (tester) async {
     tester.view
       ..physicalSize = const Size(400, 2600)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await initDI(config: AppConfig(), secureStore: FakeSecureStore());
-    await appContainer.resolve<AuthRepository>().login(
-      email: DemoTransport.email,
-      password: DemoTransport.password,
-    );
-    await tester.pumpWidget(const App());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Features'));
-    await tester.pumpAndSettle();
+    await startDemoApp(tester, signedIn: true);
+    await tapText(tester, 'Showcase');
+    await tapText(tester, 'Together');
 
     Future<void> tap(String label) async {
       await tester.ensureVisible(find.text(label));
@@ -63,11 +52,13 @@ void main() {
 
     await tap('Dark');
     await tap('Lagoon');
-    final context = tester.element(find.text('Theme'));
+    final context = tester.element(find.text('Preview'));
     expect(SyzygyThemeProvider.of(context), ThemePalette.lagoon.dark);
     await tap('System');
     expect(SyzygyThemeProvider.of(context), ThemePalette.lagoon.light);
 
+    // The app's own setting and session are untouched.
+    expect(appContainer.resolve<AppearanceController>().mode, ThemeMode.system);
     expect(appContainer.resolve<AuthSession>().isSignedIn, isTrue);
     expect(tester.takeException(), isNull);
   });

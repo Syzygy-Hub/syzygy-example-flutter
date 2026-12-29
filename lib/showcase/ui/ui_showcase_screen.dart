@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../../navigation/app_router.dart';
 import '../showcase_entry.dart';
 import 'ui_demos.dart';
 
@@ -28,10 +26,7 @@ class _UiShowcaseScreenState extends State<UiShowcaseScreen> {
   Widget build(BuildContext context) {
     final demos = _demos;
     return Scaffold(
-      appBar: SyzygyAppBar(
-        title: 'UI',
-        leading: AppBackButton(onPressed: () => context.go(AppRoutes.home)),
-      ),
+      appBar: const SyzygyAppBar(title: 'UI', leading: AppBackButton()),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),

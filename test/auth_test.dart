@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:syzygy_example/config/app_config.dart';
 import 'package:syzygy_example/di/app_module.dart';
 import 'package:syzygy_example/features/auth/data/auth_session.dart';
-import 'package:syzygy_example/features/auth/data/demo_transport.dart';
+import 'package:syzygy_example/demo/demo_backend.dart';
 import 'package:syzygy_example/features/auth/domain/auth_repository.dart';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart';
 import 'package:syzygy_services_flutter/syzygy_services_flutter.dart';
 
+import 'support/app_harness.dart';
+import 'support/fake_server.dart';
 import 'support/fakes.dart';
 
 void main() {
@@ -23,6 +25,7 @@ void main() {
     config: config ?? AppConfig(apiBaseUrl: 'https://api.example.com/'),
     secureStore: store,
     transport: server,
+    preferences: preferences(demoMode: false),
   );
 
   AuthRepository repository() => appContainer.resolve<AuthRepository>();
@@ -154,41 +157,27 @@ void main() {
     expect(server.requests.last.headers['Authorization'], 'Bearer access');
   });
 
-  group('demo mode', () {
-    Future<void> demo(String password) =>
-        repository().login(email: DemoTransport.email, password: password);
+  test('without a server address sign-in is refused', () async {
+    await start(AppConfig());
+    await expectLater(login(), failsWith(AuthFailureReason.notConfigured));
+    await expectLater(
+      repository().login(
+        email: DemoBackend.email,
+        password: DemoBackend.password,
+      ),
+      failsWith(AuthFailureReason.notConfigured),
+    );
 
-    test('accepts only the demo credentials in debug builds', () async {
-      await start(AppConfig());
-      await expectLater(
-        demo('wrong-password'),
-        failsWith(AuthFailureReason.wrongCredentials),
-      );
-      await demo(DemoTransport.password);
-      await pumpEventQueue();
+    expect(signedIn(), isFalse);
+    expect(store.values, isEmpty);
+    expect(server.requests, isEmpty);
+  });
 
-      expect(signedIn(), isTrue);
-      expect(store.values['auth.accessToken'], 'demo-access');
-      expect(server.requests, isEmpty);
-    });
-
-    test('a release build refuses the demo login', () async {
-      await start(AppConfig(debugBuild: false));
-      await expectLater(
-        demo(DemoTransport.password),
-        failsWith(AuthFailureReason.notConfigured),
-      );
-      expect(signedIn(), isFalse);
-      expect(store.values, isEmpty);
-      expect(server.requests, isEmpty);
-    });
-
-    test('a release build refuses a cleartext base URL', () async {
-      await start(
-        AppConfig(apiBaseUrl: 'http://api.example.com', debugBuild: false),
-      );
-      await expectLater(login(), failsWith(AuthFailureReason.notConfigured));
-      expect(server.requests, isEmpty);
-    });
+  test('a release build refuses a cleartext base URL', () async {
+    await start(
+      AppConfig(apiBaseUrl: 'http://api.example.com', debugBuild: false),
+    );
+    await expectLater(login(), failsWith(AuthFailureReason.notConfigured));
+    expect(server.requests, isEmpty);
   });
 }

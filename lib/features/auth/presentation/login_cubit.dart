@@ -4,7 +4,14 @@ import '../domain/auth_repository.dart';
 import 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
-  LoginCubit(this._repository) : super(const LoginIdle());
+  LoginCubit(this._repository)
+    : super(
+        _repository.isConfigured
+            ? const LoginIdle()
+            : LoginFailure(
+                const AuthFailure(AuthFailureReason.notConfigured).message,
+              ),
+      );
 
   final AuthRepository _repository;
 

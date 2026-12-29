@@ -4,9 +4,9 @@ platform: flutter
 language: dart
 package_manager: pub.dev
 license: MIT
-version: 3.5.0
+version: 3.5.7
 syzygy_foundation: ">=3.5.0"
-description: "Reference Flutter app that composes the Syzygy layers with go_router, a debug demo login and a Features screen"
+description: "Reference Flutter app grown from Syzygy Base: sign-in, activity, settings, a Demo mode and a showcase of every layer"
 demonstrates: [foundation, ui, core, services, ai, base]
 depends_on:
   - name: syzygy-foundation-flutter

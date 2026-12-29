@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syzygy_ai_flutter/syzygy_ai_flutter.dart';
-import 'package:syzygy_example/app.dart';
-import 'package:syzygy_example/config/app_config.dart';
-import 'package:syzygy_example/di/app_module.dart';
-import 'package:syzygy_example/features/auth/data/demo_transport.dart';
 import 'package:syzygy_example/showcase/ai/ai_demos.dart';
 import 'package:syzygy_example/showcase/ai/ai_showcase_screen.dart';
 import 'package:syzygy_example/showcase/showcase_entry.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../support/fakes.dart';
+import '../support/app_harness.dart';
 
 Future<void> _tap(WidgetTester tester, String label) async {
   final button = find.widgetWithText(OutlinedButton, label);
@@ -96,21 +92,9 @@ void main() {
   });
 
   testWidgets('opens from the home screen', (tester) async {
-    addTearDown(resetDI);
-    await initDI(config: AppConfig(), secureStore: FakeSecureStore());
-    await tester.pumpWidget(const App());
-    await tester.pumpAndSettle();
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.first, DemoTransport.email);
-    await tester.enterText(fields.last, DemoTransport.password);
-    await tester.tap(find.byType(PrimaryButton));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(find.text('AI'), 100);
-    await tester.ensureVisible(find.text('AI'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('AI'));
-    await tester.pumpAndSettle();
+    await startDemoApp(tester, signedIn: true);
+    await tapText(tester, 'Showcase');
+    await tapText(tester, 'AI');
     expect(find.byType(AiShowcaseScreen), findsOneWidget);
   });
 

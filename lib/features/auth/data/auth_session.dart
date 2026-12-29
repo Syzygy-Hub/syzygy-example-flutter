@@ -7,12 +7,14 @@ import 'package:syzygy_services_flutter/syzygy_services_flutter.dart';
 /// The one auth state that drives navigation. Notifies when [isSignedIn]
 /// changes, whether from login, logout or a rejected token refresh.
 class AuthSession extends ChangeNotifier {
-  AuthSession(this._provider) {
-    _signedIn = _provider.state is! Unauthenticated;
+  AuthSession(this._provider, {required bool isConfigured})
+    : _isConfigured = isConfigured {
+    _signedIn = _isSignedIn(_provider.state);
     _subscription = _provider.stateStream.listen(_onState);
   }
 
   final TokenAuthProvider _provider;
+  final bool _isConfigured;
   late final StreamSubscription<AuthState> _subscription;
   late bool _signedIn;
 
@@ -23,7 +25,7 @@ class AuthSession extends ChangeNotifier {
   Future<void> restore() async {
     await _provider.restore();
     final state = _provider.state;
-    if (state is AuthExpired) {
+    if (_isConfigured && state is AuthExpired) {
       if (state.token.refreshToken == null) {
         _provider.signOut();
       } else {
@@ -34,8 +36,12 @@ class AuthSession extends ChangeNotifier {
     _onState(_provider.state);
   }
 
+  /// Without a server a stored session is kept but not used.
+  bool _isSignedIn(AuthState state) =>
+      _isConfigured && state is! Unauthenticated;
+
   void _onState(AuthState state) {
-    final signedIn = state is! Unauthenticated;
+    final signedIn = _isSignedIn(state);
     if (signedIn == _signedIn) return;
     _signedIn = signedIn;
     notifyListeners();

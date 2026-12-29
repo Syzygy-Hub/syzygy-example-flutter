@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:syzygy_ai_flutter/syzygy_ai_flutter.dart';
 
-import '../data/fake_api_transport.dart';
-import '../data/fake_llm_transport.dart';
+import 'fake_api_transport.dart';
+import 'fake_llm_transport.dart';
 
 enum StreamStatus { idle, streaming, done, cancelled, failed }
 

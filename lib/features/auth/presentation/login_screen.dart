@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../../../config/app_config.dart';
+import '../../../config/app_server.dart';
+import '../../../demo/demo_backend.dart';
 import '../../../di/app_module.dart';
+import '../../../navigation/app_router.dart';
 import '../domain/auth_repository.dart';
 import 'login_cubit.dart';
 import 'login_state.dart';
@@ -55,10 +58,16 @@ class _LoginViewState extends State<_LoginView> {
     );
   }
 
+  void _fillInDemoAccount() {
+    _email.text = DemoBackend.email;
+    _password.text = DemoBackend.password;
+    setState(() => _emailError = _passwordError = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = SyzygyThemeProvider.of(context);
-    final demo = appContainer.resolve<AppConfig>().isDemo;
+    final demo = appContainer.resolve<AppServer>().isDemo;
 
     return Scaffold(
       body: SafeArea(
@@ -70,27 +79,16 @@ class _LoginViewState extends State<_LoginView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    'Welcome back',
-                    style: theme.typography.display.copyWith(
-                      color: theme.colors.onSurface,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Sign in',
+                      style: theme.typography.display.copyWith(
+                        color: theme.colors.onSurface,
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  if (demo) ...[
-                    const InlineAlert(
-                      message: 'Demo mode',
-                      variant: AlertVariant.info,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  if (state is LoginFailure) ...[
-                    InlineAlert(
-                      message: state.message,
-                      variant: AlertVariant.error,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
                   TextInput(
                     label: 'Email',
                     controller: _email,
@@ -104,11 +102,30 @@ class _LoginViewState extends State<_LoginView> {
                     controller: _password,
                     errorText: _passwordError,
                   ),
+                  if (state is LoginFailure) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    InlineAlert(
+                      message: state.message,
+                      variant: AlertVariant.error,
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(
                     label: 'Sign in',
                     isLoading: state is LoginLoading,
                     onPressed: _submit,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (demo) ...[
+                    SecondaryButton(
+                      label: 'Use the demo account',
+                      onPressed: _fillInDemoAccount,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  GhostButton(
+                    label: 'Settings',
+                    onPressed: () => context.go(AppRoutes.loginSettings),
                   ),
                 ],
               ),

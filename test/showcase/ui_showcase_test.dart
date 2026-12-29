@@ -2,16 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:syzygy_example/app.dart';
-import 'package:syzygy_example/config/app_config.dart';
-import 'package:syzygy_example/di/app_module.dart';
-import 'package:syzygy_example/features/auth/data/demo_transport.dart';
 import 'package:syzygy_example/showcase/showcase_entry.dart';
 import 'package:syzygy_example/showcase/ui/ui_demos.dart';
 import 'package:syzygy_example/showcase/ui/ui_showcase_screen.dart';
-import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../support/fakes.dart';
+import '../support/app_harness.dart';
 
 /// Lets real input and output, such as the in-app server, finish.
 Future<void> _settle(WidgetTester tester) async {
@@ -35,17 +30,9 @@ String? _result(WidgetTester tester, String title) =>
 
 void main() {
   testWidgets('opens from the home screen', (tester) async {
-    addTearDown(resetDI);
-    await initDI(config: AppConfig(), secureStore: FakeSecureStore());
-    await tester.pumpWidget(const App());
-    await tester.pumpAndSettle();
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.first, DemoTransport.email);
-    await tester.enterText(fields.last, DemoTransport.password);
-    await tester.tap(find.byType(PrimaryButton));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(find.text('UI'), 100);
+    await startDemoApp(tester, signedIn: true);
+    await tapText(tester, 'Showcase');
+    // Its loading view never settles.
     await tester.tap(find.text('UI'));
     await _settle(tester);
     expect(find.byType(UiShowcaseScreen), findsOneWidget);

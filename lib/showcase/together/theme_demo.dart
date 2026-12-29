@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-/// The colour sets the app can use. Each has a light and a dark theme.
+/// The colour sets the demo can use. Each has a light and a dark theme.
 enum ThemePalette {
   standard('Standard'),
   lagoon('Lagoon');
@@ -42,8 +42,8 @@ enum ThemePalette {
   };
 }
 
-/// The theme the user picked. Kept in memory only.
-class ThemeController extends ChangeNotifier {
+/// The theme picked for the preview panel. The app's own setting stays as is.
+class ThemeDemo extends ChangeNotifier {
   ThemeMode _mode = ThemeMode.system;
   ThemePalette _palette = ThemePalette.standard;
 
@@ -51,24 +51,21 @@ class ThemeController extends ChangeNotifier {
   ThemePalette get palette => _palette;
 
   set mode(ThemeMode value) {
-    if (value == _mode) return;
     _mode = value;
     notifyListeners();
   }
 
   set palette(ThemePalette value) {
-    if (value == _palette) return;
     _palette = value;
     notifyListeners();
   }
 
-  SyzygyTheme get lightTheme => _palette.light;
-  SyzygyTheme get darkTheme => _palette.dark;
-
-  /// The theme to force, or null to follow the system.
-  SyzygyTheme? get fixedTheme => switch (_mode) {
-    ThemeMode.system => null,
-    ThemeMode.light => lightTheme,
-    ThemeMode.dark => darkTheme,
-  };
+  /// The theme for the panel, given the app's own.
+  SyzygyTheme theme(SyzygyTheme app, {required bool appIsDark}) =>
+      switch (_mode) {
+        ThemeMode.system when _palette == ThemePalette.standard => app,
+        ThemeMode.system => appIsDark ? _palette.dark : _palette.light,
+        ThemeMode.light => _palette.light,
+        ThemeMode.dark => _palette.dark,
+      };
 }

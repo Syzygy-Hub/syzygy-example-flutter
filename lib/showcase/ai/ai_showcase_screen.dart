@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:syzygy_ai_flutter/syzygy_ai_flutter.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../../navigation/app_router.dart';
 import '../showcase_entry.dart';
 import 'ai_demos.dart';
 
@@ -35,10 +33,7 @@ class _AiShowcaseScreenState extends State<AiShowcaseScreen> {
         child: page!,
       ),
       child: Scaffold(
-        appBar: SyzygyAppBar(
-          title: 'AI',
-          leading: AppBackButton(onPressed: () => context.go(AppRoutes.home)),
-        ),
+        appBar: const SyzygyAppBar(title: 'AI', leading: AppBackButton()),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.md),

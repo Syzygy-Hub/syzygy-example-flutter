@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syzygy_core_flutter/syzygy_core_flutter.dart';
-import 'package:syzygy_example/features/features/data/fake_api_transport.dart';
-import 'package:syzygy_example/features/features/data/fake_llm_transport.dart';
-import 'package:syzygy_example/features/features/domain/counter.dart';
-import 'package:syzygy_example/features/features/domain/event_demo.dart';
-import 'package:syzygy_example/features/features/domain/network_demo.dart';
-import 'package:syzygy_example/features/features/domain/stream_demo.dart';
-import 'package:syzygy_example/features/features/domain/token_refresh_demo.dart';
+import 'package:syzygy_example/showcase/together/fake_api_transport.dart';
+import 'package:syzygy_example/showcase/together/fake_llm_transport.dart';
+import 'package:syzygy_example/showcase/together/counter.dart';
+import 'package:syzygy_example/showcase/together/event_demo.dart';
+import 'package:syzygy_example/showcase/together/network_demo.dart';
+import 'package:syzygy_example/showcase/together/stream_demo.dart';
+import 'package:syzygy_example/showcase/together/token_refresh_demo.dart';
 
 void main() {
   FakeApiTransport server() => FakeApiTransport(latency: Duration.zero);

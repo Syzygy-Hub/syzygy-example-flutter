@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart'
     show ConnectivityState;
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../../navigation/app_router.dart';
 import '../showcase_entry.dart';
 import 'services_demos.dart';
 
@@ -29,10 +27,7 @@ class _ServicesShowcaseScreenState extends State<ServicesShowcaseScreen> {
   Widget build(BuildContext context) {
     final demos = _demos;
     return Scaffold(
-      appBar: SyzygyAppBar(
-        title: 'Services',
-        leading: AppBackButton(onPressed: () => context.go(AppRoutes.home)),
-      ),
+      appBar: const SyzygyAppBar(title: 'Services', leading: AppBackButton()),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),

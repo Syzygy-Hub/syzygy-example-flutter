@@ -4,6 +4,27 @@ All notable changes to `syzygy-example-flutter` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.7] - 2026-12-30
+
+The app now grows from the `syzygy-base-flutter` 3.5.7 skeleton. It needs the 3.5.7 Syzygy libraries.
+
+### Added
+- Demo mode, on by default in debug and release builds: a backend inside the app answers every request, and a badge shows on every screen. The switch is in Settings and is kept across restarts
+- An Activity screen with paging, relative dates and pull to refresh, and a greeting with the user's name on Home
+- An Appearance setting (System, Light, Dark), kept across restarts, and Settings before sign-in
+- A Showcase with a page for each layer, and a "Together" page with the earlier Features demos
+- Every layer's registrations from Base: connectivity, analytics, Core's router, AI and its memory. The app lifecycle reaches Core
+- `showcase-coverage.json` lists the files shared with Base
+
+### Changed
+- **Breaking:** Demo mode replaces the debug-only demo login, and uses `/me` and `/items` as well as the sign-in endpoints
+- The Theme demo changes a preview panel only
+- `shared_preferences` keeps the settings
+- Android builds use NDK 28.2.13676358, the current Flutter default, instead of 29.0.13113456
+
+### Removed
+- **Breaking:** the Features screen and `ThemeController`
+
 ## [3.5.0] - 2026-12-26
 
 The app is rebuilt from `syzygy-base-flutter` 3.5.0, plus a demo Features screen.

@@ -1,50 +1,47 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:syzygy_core_flutter/syzygy_core_flutter.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
-import '../../../di/app_module.dart';
-import '../../../navigation/app_router.dart';
-import '../../../theme/theme_controller.dart';
-import '../domain/counter.dart';
-import '../domain/event_demo.dart';
-import '../domain/network_demo.dart';
-import '../domain/stream_demo.dart';
-import '../domain/token_refresh_demo.dart';
+import '../../di/app_module.dart';
+import 'counter.dart';
+import 'event_demo.dart';
+import 'network_demo.dart';
+import 'stream_demo.dart';
+import 'theme_demo.dart';
+import 'token_refresh_demo.dart';
 
-/// One small demo per library feature. Everything runs inside the app, so it
+/// One small demo per feature that joins the layers. Everything runs inside the app, so it
 /// works offline and needs no keys.
-class FeaturesScreen extends StatefulWidget {
-  const FeaturesScreen({super.key});
+class TogetherScreen extends StatefulWidget {
+  const TogetherScreen({super.key});
 
   @override
-  State<FeaturesScreen> createState() => _FeaturesScreenState();
+  State<TogetherScreen> createState() => _TogetherScreenState();
 }
 
-class _FeaturesScreenState extends State<FeaturesScreen> {
+class _TogetherScreenState extends State<TogetherScreen> {
   final _network = NetworkDemo();
   final _refresh = TokenRefreshDemo();
   final _events = EventDemo(appContainer.resolve<EventBus>());
-  final _counter = appContainer.resolve<CounterStore>();
+  final _counter = createCounterStore();
   final _stream = StreamDemo();
-  final _theme = appContainer.resolve<ThemeController>();
+  final _theme = ThemeDemo();
 
   @override
   void dispose() {
     _network.dispose();
     _refresh.dispose();
     _events.dispose();
+    _counter.dispose();
     _stream.dispose();
+    _theme.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: SyzygyAppBar(
-        title: 'Features',
-        leading: AppBackButton(onPressed: () => context.go(AppRoutes.home)),
-      ),
+      appBar: const SyzygyAppBar(title: 'Together', leading: AppBackButton()),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -201,7 +198,9 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
 
   Widget _themeSection() => _Section(
     title: 'Theme',
-    detail: 'Follow the system or force light or dark, in either colour set.',
+    detail:
+        'SyzygyThemeProvider themes the panel below only. The app has its own '
+        'setting under Settings.',
     listenable: _theme,
     builder: (context) => [
       SegmentedControl<ThemeMode>(
@@ -220,8 +219,48 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
         onChanged: (palette) => _theme.palette = palette,
         optionTitle: (palette) => palette.label,
       ),
+      SyzygyThemeProvider(
+        theme: _theme.theme(
+          SyzygyThemeProvider.of(context),
+          appIsDark: Theme.of(context).brightness == Brightness.dark,
+        ),
+        child: const _ThemePreview(),
+      ),
     ],
   );
+}
+
+class _ThemePreview extends StatelessWidget {
+  const _ThemePreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = SyzygyThemeProvider.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: theme.colors.background,
+        border: Border.all(color: theme.colors.border),
+        borderRadius: BorderRadius.circular(theme.radius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          Text(
+            'Preview',
+            style: theme.typography.headline.copyWith(
+              color: theme.colors.onSurface,
+            ),
+          ),
+          const InlineAlert(
+            message: 'Colours come from the chosen theme.',
+            variant: AlertVariant.info,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A titled card. Rebuilds when [listenable] changes.

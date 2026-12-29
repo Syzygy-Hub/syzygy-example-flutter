@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart';
 import 'package:syzygy_services_flutter/syzygy_services_flutter.dart';
 
-import '../data/fake_api_transport.dart';
+import 'fake_api_transport.dart';
 
 /// What one batch of requests did.
 class BatchResult {
