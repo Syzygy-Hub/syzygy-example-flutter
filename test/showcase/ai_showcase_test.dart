@@ -62,7 +62,7 @@ void main() {
         await demos.fail(AIErrorCode.rateLimited),
         'AI code rate_limited, Foundation code server_error',
       );
-      expect(demos.error.value?.message, contains('rate_limited'));
+      expect(demos.error.value?.message, 'The fake provider was told to fail');
       demos.clearError();
       expect(demos.error.value, isNull);
     });
