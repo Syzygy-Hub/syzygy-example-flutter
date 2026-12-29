@@ -17,7 +17,7 @@ val keyProperties = Properties().apply {
 android {
     namespace = "com.syzygyhub.example"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = "29.0.13113456"
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
