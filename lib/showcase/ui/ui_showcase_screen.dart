@@ -107,6 +107,7 @@ class _UiShowcaseScreenState extends State<UiShowcaseScreen> {
               showErrors: form.submitted,
               child: TextField(
                 controller: demos.nameController,
+                decoration: const InputDecoration(border: OutlineInputBorder()),
                 onChanged: demos.typeName,
               ),
             ),

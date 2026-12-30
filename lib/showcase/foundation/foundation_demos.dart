@@ -327,7 +327,7 @@ class FoundationDemos {
         logger.critical('Critical message');
     }
     final entry = logger.entries.last;
-    return '${logger.entries.length} entries. Latest: ${entry.level.name} '
+    return 'Entries: ${logger.entries.length}. Latest: ${entry.level.name} '
         '"${entry.message}" ${entry.metadata}';
   }
 

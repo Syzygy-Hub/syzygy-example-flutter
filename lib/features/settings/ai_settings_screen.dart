@@ -23,6 +23,12 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
     super.dispose();
   }
 
+  void _save() {
+    // The keyboard would cover the result.
+    FocusScope.of(context).unfocus();
+    _form.save();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -61,7 +67,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                         ? AlertVariant.error
                         : AlertVariant.success,
                   ),
-                PrimaryButton(label: 'Save', onPressed: _form.save),
+                PrimaryButton(label: 'Save', onPressed: _save),
               ],
             ),
           ),

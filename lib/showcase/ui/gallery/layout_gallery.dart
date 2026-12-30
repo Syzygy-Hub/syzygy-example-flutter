@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
+import 'gallery_heading.dart';
+
 /// The layout helpers, each in a small box.
 class LayoutGallery extends StatefulWidget {
   const LayoutGallery({super.key, required this.show});
@@ -27,16 +29,16 @@ class _LayoutGalleryState extends State<LayoutGallery> {
           widget.show('FlowLayout: $_boxes boxes');
         },
       ),
-      const SectionHeader(title: 'LabeledDivider'),
+      const GalleryHeading('LabeledDivider'),
       for (final (label, alignment) in const [
         ('Left', LabeledDividerAlignment.leading),
         ('or', LabeledDividerAlignment.center),
         ('Right', LabeledDividerAlignment.trailing),
       ])
         LabeledDivider(label: label, alignment: alignment),
-      const SectionHeader(title: 'FlowLayout wraps'),
+      const GalleryHeading('FlowLayout wraps'),
       FlowLayout(children: [for (var i = 1; i <= _boxes; i++) _Box('Box $i')]),
-      const SectionHeader(title: 'AdaptiveStack'),
+      const GalleryHeading('AdaptiveStack'),
       ToggleSwitch(
         label: 'Narrower than the breakpoint',
         value: _narrow,
@@ -49,7 +51,7 @@ class _LayoutGalleryState extends State<LayoutGallery> {
         breakpoint: _narrow ? 5000 : 1,
         children: const [_Box('First'), _Box('Second')],
       ),
-      const SectionHeader(title: 'StickyHeader stays on top'),
+      const GalleryHeading('StickyHeader stays on top'),
       SizedBox(
         height: 180,
         child: StickyHeader(
@@ -62,14 +64,14 @@ class _LayoutGalleryState extends State<LayoutGallery> {
           ),
         ),
       ),
-      const SectionHeader(title: 'KeyboardAvoidingScrollView'),
+      const GalleryHeading('KeyboardAvoidingScrollView'),
       const SizedBox(
         height: 110,
         child: KeyboardAvoidingScrollView(
           child: TextInput(label: 'Stays above the keyboard'),
         ),
       ),
-      const SectionHeader(title: 'SafeAreaWrapper'),
+      const GalleryHeading('SafeAreaWrapper'),
       const SafeAreaWrapper(
         top: false,
         bottom: false,

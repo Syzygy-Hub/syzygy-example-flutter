@@ -128,6 +128,17 @@ void main() {
     );
   });
 
+  testWidgets('Appearance can be chosen with large text too', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final settings = preferences();
+    await startDemoApp(tester, settings: settings);
+    await tapText(tester, 'Settings');
+    expect(find.byType(SegmentedControl<ThemeMode>), findsNothing);
+    await tapText(tester, 'Dark');
+    expect(settings.storage['appearance'], 'dark');
+  });
+
   testWidgets('follows the system dark setting', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);

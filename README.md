@@ -48,6 +48,7 @@ The assistant works without a key: it then uses the demo assistant, which runs o
 - While Demo mode is on, the demo assistant is always used, whatever is saved.
 - The key is kept in the Keychain or Keystore, never shown or logged, and **Remove key** deletes it.
 - A key stored on a device can still be extracted. A production app should call its own server.
+- On iOS, Keychain items stay after the app is deleted, so use **Remove key** first.
 - For another service, copy `lib/features/assistant/data/custom_service.dart` and change the request and the two readers.
 
 ## Showcase

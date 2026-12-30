@@ -3,6 +3,7 @@ import 'package:syzygy_core_flutter/syzygy_core_flutter.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
 import '../../di/app_module.dart';
+import '../../theme/theme_mode_picker.dart';
 import '../showcase_entry.dart';
 import 'counter.dart';
 import 'event_demo.dart';
@@ -207,15 +208,9 @@ class _TogetherScreenState extends State<TogetherScreen> {
     control: (_) => _Live(
       listenable: _theme,
       builder: (context) => [
-        SegmentedControl<ThemeMode>(
-          options: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark],
-          selection: _theme.mode,
+        ThemeModePicker(
+          mode: _theme.mode,
           onChanged: (mode) => _theme.mode = mode,
-          optionTitle: (mode) => switch (mode) {
-            ThemeMode.system => 'System',
-            ThemeMode.light => 'Light',
-            ThemeMode.dark => 'Dark',
-          },
         ),
         SegmentedControl<ThemePalette>(
           options: ThemePalette.values,

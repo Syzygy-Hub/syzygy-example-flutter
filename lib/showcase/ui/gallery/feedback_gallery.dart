@@ -14,6 +14,23 @@ class FeedbackGallery extends StatefulWidget {
 class _FeedbackGalleryState extends State<FeedbackGallery> {
   double _progress = 0.3;
   int _refreshes = 0;
+  late ScaffoldMessengerState _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+  }
+
+  @override
+  void dispose() {
+    // A snackbar with an action stays until it is used, on other screens too.
+    final messenger = _messenger;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (messenger.mounted) messenger.removeCurrentSnackBar();
+    });
+    super.dispose();
+  }
 
   void _toast(ToastVariant variant) {
     ToastView.show(context, message: 'ToastView', variant: variant);
@@ -21,7 +38,7 @@ class _FeedbackGalleryState extends State<FeedbackGallery> {
   }
 
   void _snackbar() {
-    ScaffoldMessenger.of(context).showSnackBar(
+    _messenger.showSnackBar(
       AppSnackbar.build(
         context,
         message: 'AppSnackbar',
@@ -71,7 +88,6 @@ class _FeedbackGalleryState extends State<FeedbackGallery> {
           Expanded(child: SkeletonView()),
         ],
       ),
-      const ToastView(message: 'ToastView', variant: ToastVariant.success),
       Wrap(
         spacing: AppSpacing.sm,
         children: [
@@ -105,7 +121,7 @@ class _FeedbackGalleryState extends State<FeedbackGallery> {
             children: [
               ListRow(
                 title: 'PullToRefresh: pull down here',
-                subtitle: 'Refreshed $_refreshes times',
+                subtitle: 'Refreshes: $_refreshes',
               ),
             ],
           ),

@@ -161,6 +161,14 @@ void main() {
     }
   });
 
+  testWidgets('a snackbar does not follow to other screens', (tester) async {
+    await pumpShowcase(tester, const UiShowcaseScreen());
+    await tapIn(tester, 'Feedback', find.text('Snackbar'));
+    expect(find.text('AppSnackbar'), findsOneWidget);
+    await closeEntry(tester);
+    expect(find.text('AppSnackbar'), findsNothing);
+  });
+
   testWidgets('dialogs, sheets and transitions open and close', (tester) async {
     await pumpShowcase(tester, const UiShowcaseScreen());
     for (final (opener, closer, result) in [

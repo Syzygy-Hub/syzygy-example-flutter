@@ -180,6 +180,8 @@ void main() {
     store.locked = false;
     await tapText(tester, 'Save');
     expect(find.text('Saved'), findsOneWidget);
+    // The keyboard is closed, so nothing covers the message.
+    expect(tester.testTextInput.isVisible, isFalse);
     expect(find.text('Using: OpenAI-style, m1'), findsOneWidget);
     expect(find.text('Key saved'), findsOneWidget);
     expect(find.text('••••••••'), findsOneWidget);

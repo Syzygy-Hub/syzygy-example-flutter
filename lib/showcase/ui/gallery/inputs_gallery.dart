@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
+import 'gallery_heading.dart';
+
 /// Every input. Each one reports its value.
 class InputsGallery extends StatelessWidget {
   const InputsGallery({super.key, required this.show});
@@ -12,13 +14,13 @@ class InputsGallery extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: AppSpacing.md,
     children: [
-      const SectionHeader(title: 'Choices'),
+      const GalleryHeading('Choices'),
       _Choices(show: show),
-      const SectionHeader(title: 'Text'),
+      const GalleryHeading('Text'),
       _Texts(show: show),
-      const SectionHeader(title: 'Numbers'),
+      const GalleryHeading('Numbers'),
       _Numbers(show: show),
-      const SectionHeader(title: 'Codes and times'),
+      const GalleryHeading('Codes and times'),
       _CodesAndTimes(show: show),
     ],
   );
@@ -165,6 +167,7 @@ class _TextsState extends State<_Texts> {
         label: 'AppFormField',
         helperText: 'A label, help and an error around any input',
         child: TextField(
+          decoration: const InputDecoration(border: OutlineInputBorder()),
           onChanged: (value) => widget.show('AppFormField: $value'),
         ),
       ),

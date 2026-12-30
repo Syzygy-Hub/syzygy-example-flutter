@@ -204,7 +204,7 @@ class AiDemos {
     );
     final work = await _memory.retrieveFromNamespace('', 'work');
     final common = await _memory.retrieve('', 100);
-    return 'work: ${work.length} note, default: ${common.length} notes';
+    return 'Notes in work: ${work.length}, in default: ${common.length}';
   }
 
   Future<String> forget() async {

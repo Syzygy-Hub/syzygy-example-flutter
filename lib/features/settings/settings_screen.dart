@@ -7,6 +7,7 @@ import '../../config/app_server.dart';
 import '../../core/constants/app_constants.dart';
 import '../../di/app_module.dart';
 import '../../theme/appearance_controller.dart';
+import '../../theme/theme_mode_picker.dart';
 import '../../navigation/app_router.dart';
 import '../assistant/data/assistant_configuration.dart';
 import '../auth/data/auth_session.dart';
@@ -102,19 +103,9 @@ class _AppearancePicker extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: ListenableBuilder(
             listenable: appearance,
-            builder: (context, _) => SegmentedControl<ThemeMode>(
-              options: const [
-                ThemeMode.system,
-                ThemeMode.light,
-                ThemeMode.dark,
-              ],
-              selection: appearance.mode,
+            builder: (context, _) => ThemeModePicker(
+              mode: appearance.mode,
               onChanged: appearance.setMode,
-              optionTitle: (mode) => switch (mode) {
-                ThemeMode.system => 'System',
-                ThemeMode.light => 'Light',
-                ThemeMode.dark => 'Dark',
-              },
             ),
           ),
         ),

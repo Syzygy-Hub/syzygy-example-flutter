@@ -69,6 +69,8 @@ class _ShowcaseEntryState extends State<ShowcaseEntry> {
     return Scaffold(
       appBar: SyzygyAppBar(title: widget.title, leading: const AppBackButton()),
       body: SafeArea(
+        // The result's own colour goes down to the edge.
+        bottom: _result == null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -122,15 +124,18 @@ class _Result extends StatelessWidget {
         color: theme.colors.surface,
         border: Border(top: BorderSide(color: theme.colors.border)),
       ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Semantics(
-          liveRegion: true,
-          child: Text(
-            text,
-            key: const ValueKey('showcase-result'),
-            style: theme.typography.body.copyWith(
-              color: theme.colors.textPrimary,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              text,
+              key: const ValueKey('showcase-result'),
+              style: theme.typography.body.copyWith(
+                color: theme.colors.textPrimary,
+              ),
             ),
           ),
         ),

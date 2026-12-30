@@ -367,13 +367,13 @@ class ServicesDemos {
 
   String trackScreen() {
     _analytics.trackScreen('showcase');
-    return '${_analytics.events.length} events, last: '
+    return 'Events: ${_analytics.events.length}, last: '
         '${_analytics.events.last.name}';
   }
 
   String resetAnalytics() {
     _analytics.reset();
-    return '${_analytics.events.length} events, new session';
+    return 'Events: ${_analytics.events.length}, new session';
   }
 
   // Crash reporting
@@ -383,7 +383,7 @@ class ServicesDemos {
   String breadcrumb(String input) {
     _crashes.leaveBreadcrumb(input.isEmpty ? 'tapped' : input);
     final Breadcrumb last = _crashes.breadcrumbs.last;
-    return '${_crashes.breadcrumbs.length} breadcrumbs, last: ${last.message}';
+    return 'Breadcrumbs: ${_crashes.breadcrumbs.length}, last: ${last.message}';
   }
 
   /// What the console reporter prints, secrets hidden.
@@ -404,13 +404,13 @@ class ServicesDemos {
 
   String recordError() {
     _crashes.recordError(StateError('sample'));
-    return '${_crashes.errors.length} errors, '
-        '${_crashes.breadcrumbs.length} breadcrumbs attached';
+    return 'Errors: ${_crashes.errors.length}, '
+        'breadcrumbs attached: ${_crashes.breadcrumbs.length}';
   }
 
   String clearBreadcrumbs() {
     _crashes.clearBreadcrumbs();
-    return '0 breadcrumbs';
+    return 'Breadcrumbs: 0';
   }
 
   // WebSocket
