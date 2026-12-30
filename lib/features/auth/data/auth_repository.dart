@@ -59,11 +59,14 @@ class AuthRepositoryImpl implements AuthRepository {
     _authProvider.signOut();
     await _authProvider.flush();
     if (token == null || !isConfigured) return;
+    // Debug builds may use http, which must never carry the session's tokens.
     try {
       await _client.execute(
-        _post('/auth/logout', {
-          'refresh_token': ?token.refreshToken,
-        }, accessToken: token.accessToken),
+        _server.isSecure
+            ? _post('/auth/logout', {
+                'refresh_token': ?token.refreshToken,
+              }, accessToken: token.accessToken)
+            : _post('/auth/logout', const {}),
       );
     } catch (_) {
       // The local session is already gone; the server call is best effort.

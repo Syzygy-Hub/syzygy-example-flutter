@@ -26,6 +26,9 @@ Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skel
 - The Theme card changes its own preview panel; the look of the app is set in Settings
 - Android builds use NDK 28.2.13676358, the current Flutter default, instead of 29.0.13113456
 
+### Fixed
+- Over `http`, which debug builds accept for a local server, token refresh is off and signing out sends no token
+
 ### Removed
 - **Breaking:** `DemoTransport` and `ThemeController`
 

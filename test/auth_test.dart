@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syzygy_example/config/app_config.dart';
 import 'package:syzygy_example/di/app_module.dart';
@@ -155,6 +157,34 @@ void main() {
 
     expect(server.paths, '/auth/login /auth/logout');
     expect(server.requests.last.headers['Authorization'], 'Bearer access');
+  });
+
+  test('the refresh token is never sent over http', () async {
+    await start(AppConfig(apiBaseUrl: 'http://localhost:8080'));
+    await login();
+    final sent = server.requests.length;
+
+    await expectLater(
+      appContainer.resolve<TokenAuthProvider>().refresh(),
+      throwsA(isA<TokenRefreshNotConfiguredError>()),
+    );
+    expect(server.requests, hasLength(sent));
+    expect(signedIn(), isTrue);
+  });
+
+  test('logout over http sends no token', () async {
+    await start(AppConfig(apiBaseUrl: 'http://localhost:8080'));
+    await login();
+    await repository().logout();
+
+    final request = server.requests.last;
+    expect(request.url, 'http://localhost:8080/auth/logout');
+    expect(
+      request.headers.keys.map((name) => name.toLowerCase()),
+      isNot(contains('authorization')),
+    );
+    expect(utf8.decode(request.body!), '{}');
+    expect(signedIn(), isFalse);
   });
 
   test('without a server address sign-in is refused', () async {

@@ -8,12 +8,16 @@ class AppServer {
           ? DemoBackend.baseUrl
           : config.hasUsableBaseUrl
           ? config.apiBaseUrl
-          : '';
+          : '',
+      isSecure = isDemo || config.hasSecureBaseUrl;
 
   final bool isDemo;
 
   /// Without a trailing slash. Empty when there is no usable address.
   final String baseUrl;
+
+  /// Whether [baseUrl] is https, so the session's tokens may be sent to it.
+  final bool isSecure;
 
   bool get isConfigured => baseUrl.isNotEmpty;
 

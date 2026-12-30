@@ -25,6 +25,8 @@ void main() {
     await tester.tap(_signInButton);
     await tester.pumpAndSettle();
     final error = find.text('Wrong email or password.');
+    // The keyboard is closed, so nothing covers the message.
+    expect(tester.testTextInput.isVisible, isFalse);
     // Under the fields.
     expect(
       tester.getTopLeft(error).dy,

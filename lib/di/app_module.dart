@@ -190,7 +190,8 @@ Future<_Dependencies> _buildDependencies(
     (c) => TokenAuthProvider(
       storage: c.resolve<StorageProvider>(),
       refreshClient: c.resolve<HttpNetworkClient>(),
-      refreshConfig: server.isConfigured
+      // Debug builds may use http, which must never carry the refresh token.
+      refreshConfig: server.isSecure
           ? TokenRefreshConfig(endpoint: '${server.baseUrl}/auth/refresh')
           : null,
       logger: c.resolve<Logger>(),

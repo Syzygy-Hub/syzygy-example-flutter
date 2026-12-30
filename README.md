@@ -114,7 +114,7 @@ Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matchin
 | `GET /me` | `{"name","email"}` |
 | `GET /items?page=1&page_size=20` | `{"items":[{"id","title","created_at"}],"page","page_size","total"}`, newest first |
 
-`/me` and `/items` get `Authorization: Bearer <access token>` over `https`. `id` is a string and `created_at` is ISO 8601, for example `2026-12-30T10:00:00Z`.
+`/me`, `/items` and `/auth/logout` get `Authorization: Bearer <access token>`, over `https` only. Over `http`, sign-out sends no token at all. `id` is a string and `created_at` is ISO 8601, for example `2026-12-30T10:00:00Z`.
 
 ## Release
 
