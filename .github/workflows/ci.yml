@@ -17,7 +17,7 @@ jobs:
     with:
       working_directory: '.'
       runner: ubuntu-26.04
-      flutter_version: '3.35.0'
+      flutter_version: '3.44.0'
       build_smoke_android: false
       coverage: true
       upload_artifacts: true
