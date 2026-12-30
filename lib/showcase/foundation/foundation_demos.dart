@@ -180,7 +180,7 @@ class FoundationDemos {
       Valid() => 'Valid',
       Invalid() => 'Invalid',
     };
-    return '$kind, isValid: ${result.isValid} ${result.messages.join(' ')}';
+    return ['$kind, isValid: ${result.isValid}', ...result.messages].join('\n');
   }
 
   // Contracts

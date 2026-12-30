@@ -68,40 +68,49 @@ class _ShowcaseEntryState extends State<ShowcaseEntry> {
     final theme = SyzygyThemeProvider.of(context);
     return Scaffold(
       appBar: SyzygyAppBar(title: widget.title, leading: const AppBackButton()),
-      body: SafeArea(
-        // The result's own colour goes down to the edge.
-        bottom: _result == null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.md,
-                  children: [
-                    Text(
-                      widget.summary,
-                      style: theme.typography.subheadline.copyWith(
-                        color: theme.colors.textSecondary,
-                      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            // The result has a safe area of its own: its colour goes to the
+            // edges.
+            child: SafeArea(
+              bottom: _result == null,
+              // The result covers the bottom inset, so nothing in here must add
+              // it again.
+              child: Builder(
+                builder: (context) => MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: true,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.md,
+                      children: [
+                        Text(
+                          widget.summary,
+                          style: theme.typography.subheadline.copyWith(
+                            color: theme.colors.textSecondary,
+                          ),
+                        ),
+                        if (widget.inputLabel case final label?)
+                          TextInput(label: label, controller: _input),
+                        ?widget.control?.call(_show),
+                        for (final action in widget.actions)
+                          SecondaryButton(
+                            label: action.label,
+                            onPressed: () => _run(action),
+                          ),
+                      ],
                     ),
-                    if (widget.inputLabel case final label?)
-                      TextInput(label: label, controller: _input),
-                    ?widget.control?.call(_show),
-                    for (final action in widget.actions)
-                      SecondaryButton(
-                        label: action.label,
-                        onPressed: () => _run(action),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ),
-            if (_result case final result?) _Result(result),
-          ],
-        ),
+          ),
+          if (_result case final result?) _Result(result),
+        ],
       ),
     );
   }

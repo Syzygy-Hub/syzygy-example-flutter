@@ -90,6 +90,38 @@ void main() {
     );
   });
 
+  testWidgets('a result does not leave room for the system bar inside', (
+    tester,
+  ) async {
+    await pumpShowcase(tester, const UiShowcaseScreen());
+    tester.view.padding = const FakeViewPadding(bottom: 40);
+    await openEntry(tester, 'Offline banner');
+    final banner = find.byType(NetworkStatusBanner).last;
+    final before = tester.getSize(banner);
+
+    await tapIn(tester, 'Offline banner', find.text('unknown'));
+    expect(shownResult(tester), isNotNull);
+    expect(tester.getSize(banner), before);
+  });
+
+  testWidgets('a result reaches both sides, its text clears the cutout', (
+    tester,
+  ) async {
+    await pumpShowcase(
+      tester,
+      const UiShowcaseScreen(),
+      size: const Size(780, 360),
+    );
+    tester.view.padding = const FakeViewPadding(left: 50);
+    await tapIn(tester, 'Offline banner', find.text('unknown'));
+
+    final text = find.byKey(const ValueKey('showcase-result'));
+    final bar = find.ancestor(of: text, matching: find.byType(Container)).first;
+    expect(tester.getRect(bar).left, 0);
+    expect(tester.getRect(bar).right, 780);
+    expect(tester.getRect(text).left, greaterThanOrEqualTo(50));
+  });
+
   testWidgets('dates follow the chosen locale', (tester) async {
     await pumpShowcase(tester, const UiShowcaseScreen());
     Future<String?> choose(String name) async {
