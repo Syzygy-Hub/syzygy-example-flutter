@@ -20,6 +20,7 @@ Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skel
 - Tests that open every showcase entry and use its controls
 
 ### Changed
+- Minimum iOS 17, Android API 29 and Flutter 3.44.
 - **Breaking:** the Features screen is now Showcase > Together
 - **Breaking:** the demo account works in release builds too, and only while Demo mode is on
 - Signing out clears the user, the activity list, the chat and what the showcase holds

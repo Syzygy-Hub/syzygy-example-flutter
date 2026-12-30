@@ -84,9 +84,9 @@ The app starts from Base: the same folders, start-up order, crash reporting and 
 
 ## Requirements
 
-- Flutter 3.35.0+ (Dart 3.9+)
-- iOS 15.0+ with Xcode 16+
-- Android 7.0+ (API 24) with Android Studio and NDK 28.2.13676358
+- Flutter 3.44.0+ (Dart 3.9+)
+- iOS 17.0+ with Xcode 16+
+- Android 10+ (API 29) with Android Studio and NDK 28.2.13676358
 
 ## Getting started
 
