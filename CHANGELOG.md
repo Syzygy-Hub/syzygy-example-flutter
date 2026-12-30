@@ -27,7 +27,8 @@ Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skel
 - Android builds use NDK 28.2.13676358, the current Flutter default, instead of 29.0.13113456
 
 ### Fixed
-- Over `http`, which debug builds accept for a local server, token refresh is off and signing out sends no token
+- Debug builds accept `http` for `localhost` and `127.0.0.1` only; nothing is sent to any other `http` address
+- Tokens are sent over `https` only: with an `http` address, token refresh is off and sign-out sends no token
 
 ### Removed
 - **Breaking:** `DemoTransport` and `ThemeController`

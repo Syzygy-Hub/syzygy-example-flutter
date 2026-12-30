@@ -159,32 +159,50 @@ void main() {
     expect(server.requests.last.headers['Authorization'], 'Bearer access');
   });
 
-  test('the refresh token is never sent over http', () async {
-    await start(AppConfig(apiBaseUrl: 'http://localhost:8080'));
-    await login();
-    final sent = server.requests.length;
+  for (final address in ['http://localhost:8080', 'http://127.0.0.1:8080']) {
+    test('$address gets the sign-in, and never a token', () async {
+      await start(AppConfig(apiBaseUrl: address));
+      await login();
+      expect(signedIn(), isTrue);
+      await expectLater(
+        appContainer.resolve<TokenAuthProvider>().refresh(),
+        throwsA(isA<TokenRefreshNotConfiguredError>()),
+      );
+      expect(signedIn(), isTrue);
+      await appContainer.resolve<AuthenticatedNetworkClient>().execute(
+        NetworkRequest(url: '$address/me', method: NetworkMethod.get),
+      );
+      await repository().logout();
+      expect(signedIn(), isFalse);
 
+      expect(server.requests.map((request) => request.url), [
+        '$address/auth/login',
+        '$address/me',
+        '$address/auth/logout',
+      ]);
+      for (final request in server.requests) {
+        expect(
+          request.headers.keys.map((name) => name.toLowerCase()),
+          isNot(contains('authorization')),
+        );
+      }
+      expect(utf8.decode(server.requests.last.body!), '{}');
+    });
+  }
+
+  test('nothing is sent over http to any other address', () async {
+    store.values
+      ..['auth.accessToken'] = 'access'
+      ..['auth.refreshToken'] = 'refresh';
+    await start(AppConfig(apiBaseUrl: 'http://192.168.1.5:8080'));
+
+    await expectLater(login(), failsWith(AuthFailureReason.notConfigured));
     await expectLater(
       appContainer.resolve<TokenAuthProvider>().refresh(),
       throwsA(isA<TokenRefreshNotConfiguredError>()),
     );
-    expect(server.requests, hasLength(sent));
-    expect(signedIn(), isTrue);
-  });
-
-  test('logout over http sends no token', () async {
-    await start(AppConfig(apiBaseUrl: 'http://localhost:8080'));
-    await login();
     await repository().logout();
-
-    final request = server.requests.last;
-    expect(request.url, 'http://localhost:8080/auth/logout');
-    expect(
-      request.headers.keys.map((name) => name.toLowerCase()),
-      isNot(contains('authorization')),
-    );
-    expect(utf8.decode(request.body!), '{}');
-    expect(signedIn(), isFalse);
+    expect(server.requests, isEmpty);
   });
 
   test('without a server address sign-in is refused', () async {

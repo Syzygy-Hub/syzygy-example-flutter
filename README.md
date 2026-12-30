@@ -104,7 +104,7 @@ The app starts from Base: the same folders, start-up order, crash reporting and 
 
 ## Connect your server
 
-Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matching file with `--dart-define-from-file`, then turn Demo mode off. Release builds accept `https` only; debug builds also accept `http` for a local server. The server answers:
+Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matching file with `--dart-define-from-file`, then turn Demo mode off. Release builds accept `https` only; debug builds also accept `http` to `localhost` and `127.0.0.1`. Any other `http` address counts as not configured, so nothing is sent to it. Tokens are only ever sent over `https`: with an `http` address, you can sign in, but token refresh is off, sign-out sends no token, and requests such as `/me` go out without one. To reach a server on your computer from an Android emulator or device, run `adb reverse tcp:8080 tcp:8080` and use `http://localhost:8080`. The server answers:
 
 | Request | Answer |
 |---|---|
@@ -114,7 +114,7 @@ Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matchin
 | `GET /me` | `{"name","email"}` |
 | `GET /items?page=1&page_size=20` | `{"items":[{"id","title","created_at"}],"page","page_size","total"}`, newest first |
 
-`/me`, `/items` and `/auth/logout` get `Authorization: Bearer <access token>`, over `https` only. Over `http`, sign-out sends no token at all. `id` is a string and `created_at` is ISO 8601, for example `2026-12-30T10:00:00Z`.
+`/me`, `/items` and `/auth/logout` get `Authorization: Bearer <access token>`, over `https` only. `id` is a string and `created_at` is ISO 8601, for example `2026-12-30T10:00:00Z`.
 
 ## Release
 

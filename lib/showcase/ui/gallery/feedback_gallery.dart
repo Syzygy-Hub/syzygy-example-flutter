@@ -24,7 +24,7 @@ class _FeedbackGalleryState extends State<FeedbackGallery> {
 
   @override
   void dispose() {
-    // A snackbar with an action stays until it is used, on other screens too.
+    // Otherwise the snackbar would show on the next screen.
     final messenger = _messenger;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (messenger.mounted) messenger.removeCurrentSnackBar();
