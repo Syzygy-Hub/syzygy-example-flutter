@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syzygy_example/showcase/core/core_demos.dart';
 import 'package:syzygy_example/showcase/core/core_showcase_screen.dart';
-import 'package:syzygy_example/showcase/showcase_entry.dart';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart';
 
 import '../support/app_harness.dart';
+import '../support/showcase_harness.dart';
 
 void main() {
   testWidgets('opens from the home screen', (tester) async {
@@ -15,34 +14,28 @@ void main() {
     expect(find.byType(CoreShowcaseScreen), findsOneWidget);
   });
 
-  testWidgets('every control shows a result', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CoreShowcaseScreen()));
+  testWidgets('every entry opens and every button gives a result', (
+    tester,
+  ) async {
+    await pumpShowcase(tester, const CoreShowcaseScreen());
+    await expectEveryEntryWorks(tester, const [
+      'Errors',
+      'Configuration',
+      'Dependency injection',
+      'Event bus',
+      'Feature flags',
+      'Lifecycle',
+      'Logging',
+      'Navigation and deep links',
+      'Scheduling',
+      'State',
+      'Validation',
+      'Version',
+    ]);
+  });
 
-    final entries = tester
-        .widgetList<ShowcaseEntry>(find.byType(ShowcaseEntry))
-        .toList();
-    expect(entries, hasLength(11));
-
-    for (final entry in entries) {
-      final card = find.byWidget(entry);
-      final result = find.byKey(ValueKey('result-${entry.title}'));
-      for (final action in entry.actions) {
-        final button = find.descendant(
-          of: card,
-          matching: find.widgetWithText(OutlinedButton, action.label),
-        );
-        await tester.ensureVisible(button);
-        await tester.tap(button);
-        // Long enough for the scheduling demos' timers, one after another.
-        for (var i = 0; i < 4; i++) {
-          await tester.pump(const Duration(milliseconds: 400));
-        }
-        final text = tester.widget<Text>(result).data;
-        final reason = '${entry.title}: ${action.label}';
-        expect(text, isNot('Nothing yet.'), reason: reason);
-        expect(text, isNot(startsWith('Unexpected')), reason: reason);
-      }
-    }
+  testWidgets('every entry fits a small phone with large text', (tester) async {
+    await expectEveryEntryFits(tester, const CoreShowcaseScreen());
   });
 
   test('demos show what Core does', () {

@@ -98,7 +98,10 @@ class AssistantChat extends ChangeNotifier {
     } on AIError catch (error) {
       failure = error;
     } catch (_) {
-      failure = const AIError(AIErrorCode.provider, 'The reply failed.');
+      failure = const AIError(
+        AIErrorCode.provider,
+        'The assistant could not reply.',
+      );
     }
     if (!identical(token, _token)) return;
     _error = failure?.toSyzygyError();

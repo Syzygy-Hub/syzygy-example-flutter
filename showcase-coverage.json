@@ -49,5 +49,16 @@
     "test/core/crash_reporting_test.dart",
     "test/support/fakes.dart"
   ],
-  "notShown": []
+  "notShown": [
+    {
+      "names": [
+        "foundation.SyzygyErrorCodeRetry",
+        "foundation.SyzygyErrorRetry",
+        "foundation.AuthStateX",
+        "foundation.ValidationResultX",
+        "core.FoundationLogLevelComparison"
+      ],
+      "reason": "Dart extensions: code uses their members, never their names. The showcase uses each one: isRetryable in Errors and Retryable errors, isAuthenticated in Auth contract, isValid and messages in Validation contract, and >= between log levels in Core's Logging."
+    }
+  ]
 }

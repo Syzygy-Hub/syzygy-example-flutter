@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syzygy_example/showcase/services/services_demos.dart';
 import 'package:syzygy_example/showcase/services/services_showcase_screen.dart';
-import 'package:syzygy_example/showcase/showcase_entry.dart';
+import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart';
 
 import '../support/app_harness.dart';
+import '../support/showcase_harness.dart';
 
 void main() {
   testWidgets('opens from the home screen', (tester) async {
@@ -14,56 +16,44 @@ void main() {
     expect(find.byType(ServicesShowcaseScreen), findsOneWidget);
   });
 
-  testWidgets('every control shows a result', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ServicesShowcaseScreen()));
+  testWidgets('every entry opens and every button gives a result', (
+    tester,
+  ) async {
+    await pumpShowcase(tester, const ServicesShowcaseScreen());
+    await expectEveryEntryWorks(tester, const [
+      'Networking',
+      'Authentication',
+      'Storage',
+      'Files',
+      'Remote config',
+      'WebSocket',
+      'Push notifications',
+      'Analytics',
+      'Crash reporting',
+      'Device',
+      'Redaction',
+      'Online and offline',
+    ]);
+  });
 
-    final entries = tester
-        .widgetList<ShowcaseEntry>(find.byType(ShowcaseEntry))
-        .toList();
-    expect(entries, hasLength(12));
+  testWidgets('every entry fits a small phone with large text', (tester) async {
+    await expectEveryEntryFits(tester, const ServicesShowcaseScreen());
+  });
 
-    for (final entry in entries) {
-      final card = find.byWidget(entry);
-      final result = find.byKey(ValueKey('result-${entry.title}'));
-      for (final action in entry.actions) {
-        final button = find.descendant(
-          of: card,
-          matching: find.widgetWithText(OutlinedButton, action.label),
-        );
-        await tester.ensureVisible(button);
-        await tester.tap(button);
-        // The file demo needs real time between its steps.
-        for (var i = 0; i < 20; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 5)),
-          );
-          await tester.pump(const Duration(milliseconds: 25));
-        }
-        final text = tester.widget<Text>(result).data;
-        final reason = '${entry.title}: ${action.label}';
-        expect(text, isNot('Nothing yet.'), reason: reason);
-        expect(text, isNot(startsWith('Unexpected')), reason: reason);
-      }
+  testWidgets('the chosen state reaches the detector', (tester) async {
+    await pumpShowcase(tester, const ServicesShowcaseScreen());
+    for (final state in ['disconnected', 'unknown', 'connected']) {
+      expect(
+        await tapIn(tester, 'Online and offline', find.text(state)),
+        'Detector: $state',
+      );
     }
   });
 
-  testWidgets('Pretend offline reaches the detector', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ServicesShowcaseScreen()));
-    await tester.pumpAndSettle();
-    final toggle = find.byType(Switch);
-    await tester.ensureVisible(toggle);
-    expect(find.text('Detector: connected'), findsOneWidget);
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(find.text('Detector: disconnected'), findsOneWidget);
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(find.text('Detector: connected'), findsOneWidget);
-  });
-
   test('demos show what Services does', () async {
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
     final demos = ServicesDemos();
     addTearDown(demos.dispose);
 
@@ -92,8 +82,23 @@ void main() {
     }
     expect(logged, contains('q=shoes'));
 
+    // An address with a space in its password.
+    expect(
+      demos.redactMessage(),
+      'https://api.invalid/login?password=<redacted>&page=2',
+    );
+
+    expect(
+      await demos.realRequest(),
+      'The server got: added by an interceptor',
+    );
+    expect(await demos.realSocket(), 'Echo: over a real socket');
+    expect(demos.checkJwt(), 'Expired: true');
+    expect(demos.printReport(), contains('password: <redacted>'));
+    expect(demos.printAnalytics(), contains('event=screen_view'));
+
     expect(await demos.pollNow(), 'Polling detector: connected');
-    demos.pretendOffline(true);
+    demos.report(ConnectivityState.disconnected);
     expect(await demos.pollNow(), 'Polling detector: disconnected');
     expect(await demos.checkUrl(), 'URL check: false');
   });

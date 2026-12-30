@@ -7,6 +7,8 @@ import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter_testing.dart
 import 'package:syzygy_services_flutter/syzygy_services_flutter.dart';
 import 'package:syzygy_services_flutter/testing.dart';
 
+import 'loopback_server.dart';
+
 /// An in-app server, so no request leaves the device.
 class _FakeServer implements HttpTransport {
   _FakeServer(this.answer);
@@ -37,6 +39,19 @@ class _Lines extends LoggerProtocol {
   void log(LogEntry entry) => entries.add(entry);
 }
 
+/// Adds a header to every request, as an app might do with its version.
+class _AddHeader implements RequestInterceptor {
+  @override
+  Future<NetworkRequest> intercept(NetworkRequest request) async =>
+      NetworkRequest(
+        url: request.url,
+        method: request.method,
+        headers: {...request.headers, 'x-showcase': 'added by an interceptor'},
+        body: request.body,
+        timeoutSeconds: request.timeoutSeconds,
+      );
+}
+
 class _FakeBiometrics implements BiometricAuthenticator {
   @override
   bool isAvailable() => true;
@@ -52,7 +67,7 @@ class ServicesDemos {
     _socket.messages.listen((message) {
       if (message is WebSocketTextMessage) _echoes.add(message.text);
     });
-    _push.addReceivedListener(
+    _stopListening = _push.addReceivedListener(
       (payload) => _pushLog.add('got ${payload.title}'),
     );
     _push.addTapListener((payload) => _pushLog.add('open ${payload.route}'));
@@ -62,7 +77,8 @@ class ServicesDemos {
   // Networking
 
   int _failures = 0;
-  final _delays = <Duration>[];
+  final _backoff = RecordingBackoffClock();
+  late final BackoffClock _clockForRetries = _backoff.call;
   late final _client = HttpNetworkClient(
     transport: _FakeServer((request) {
       if (request.url.endsWith('/missing')) return _json(404);
@@ -70,21 +86,46 @@ class ServicesDemos {
       _failures--;
       return _json(503);
     }),
-    backoffClock: (delay) async => _delays.add(delay),
+    backoffClock: _clockForRetries,
   );
 
   Future<String> get(String path, {int failures = 0}) async {
     _failures = failures;
-    _delays.clear();
+    _backoff.durations.clear();
     try {
       final response = await _client.get('https://api.invalid/$path');
-      return 'HTTP ${response.statusCode} after ${_delays.length} retries';
+      return 'HTTP ${response.statusCode} after ${_backoff.durations.length} retries';
     } on HttpNetworkError catch (error) {
       return '${error.message}: ${error.code}';
     }
   }
 
-  // Persistence
+  /// The longest random wait grows with each attempt.
+  String backoff() => [
+    for (var attempt = 0; attempt < 4; attempt++)
+      'Retry ${attempt + 1} waits ${backoffDelay(attempt).inMilliseconds} ms',
+  ].join('\n');
+
+  /// Real HTTP, to a server inside the app.
+  Future<String> realRequest() async {
+    final server = await LoopbackServer.start();
+    final transport = IoHttpTransport();
+    final client = HttpNetworkClient(
+      transport: transport,
+      interceptors: [_AddHeader()],
+      maxRetries: 0,
+    );
+    try {
+      final response = await client.get(server.httpUrl);
+      return 'The server got: ${utf8.decode(response.data)}';
+    } finally {
+      client.dispose();
+      transport.close();
+      await server.close();
+    }
+  }
+
+  // Storage
 
   static const _note = StorageKey<String>(
     'showcase.note',
@@ -104,7 +145,7 @@ class ServicesDemos {
     return read();
   }
 
-  // Auth
+  // Authentication
 
   final _tokens = InMemoryStoreAdapter();
   int _version = 1;
@@ -126,6 +167,7 @@ class ServicesDemos {
     storage: SecureStorageProvider(adapter: _tokens),
     refreshConfig: const TokenRefreshConfig(
       endpoint: 'https://auth.invalid/token',
+      encoding: TokenRequestEncoding.json,
     ),
     refreshClient: _authClient,
     biometrics: _FakeBiometrics(),
@@ -166,9 +208,19 @@ class ServicesDemos {
     try {
       await _auth.refresh();
       return 'Refreshed. ${_authState()}';
-    } on SyzygyError catch (error) {
-      return '${error.message}. ${_authState()}';
+    } on TokenRefreshNotConfiguredError {
+      return 'There is no refresh token. Sign in first.';
+    } on TokenRefreshFailedError catch (error) {
+      return 'HTTP ${error.statusCode}: ${error.reason}. ${_authState()}';
     }
+  }
+
+  /// A made-up token that ended in 1970.
+  String checkJwt() {
+    String part(Map<String, Object> json) =>
+        base64Url.encode(utf8.encode(jsonEncode(json)));
+    final token = '${part({'alg': 'none'})}.${part({'exp': 1})}.';
+    return 'Expired: ${jwtIsExpired(token)}';
   }
 
   Future<String> signOut() async {
@@ -183,7 +235,7 @@ class ServicesDemos {
 
   // Files
 
-  final _files = IoFileProvider();
+  final FileProvider _files = IoFileProvider();
   late final _folder =
       '${_files.tempDirectoryPath}/syzygy_showcase_$pid-$hashCode';
   late final _file = '$_folder/note.txt';
@@ -205,8 +257,18 @@ class ServicesDemos {
 
   // Push
 
-  final _push = InMemoryPushProvider(token: 'sample-device');
+  final PushPlatformAdapter _platform = StubPushAdapter(token: 'sample-device');
+  late final PushProvider _push = AdapterPushProvider(adapter: _platform);
+  late final PushUnsubscribe _stopListening;
   final _pushLog = <String>[];
+
+  /// The test double, set to say no.
+  Future<String> refusePush() async {
+    final push = InMemoryPushProvider(granted: false);
+    final granted = await push.requestPermission();
+    push.dispose();
+    return 'Allowed: $granted, token: ${push.deviceToken ?? 'none'}';
+  }
 
   Future<String> allowPush() async {
     await _push.requestPermission();
@@ -214,8 +276,11 @@ class ServicesDemos {
   }
 
   String receivePush() {
-    _push.handleNotification({'title': 'Sample', 'body': 'body'});
-    return _pushLog.last;
+    final NotificationPayload payload = _push.handleNotification({
+      'title': 'Sample',
+      'body': 'body',
+    });
+    return '${_pushLog.last}: ${payload.body}';
   }
 
   String tapPush() {
@@ -232,7 +297,7 @@ class ServicesDemos {
 
   // Device
 
-  late final _device = IoDeviceProvider(
+  late final DeviceProvider _device = IoDeviceProvider(
     InMemoryStorageProvider(),
     appVersion: '3.5.7',
   );
@@ -246,7 +311,7 @@ class ServicesDemos {
 
   final _clock = FixedTimeProvider(const SyzygyTimestamp(0));
   int _serverLimit = 20;
-  late final _config = NetworkRemoteConfigProvider(
+  late final RemoteConfigProvider _config = NetworkRemoteConfigProvider(
     client: HttpNetworkClient(
       transport: _FakeServer((_) => _json(200, {'limit': _serverLimit})),
     ),
@@ -274,9 +339,31 @@ class ServicesDemos {
     return 'Fake clock moved on an hour';
   }
 
+  Future<String> inMemoryConfig() async {
+    final config = InMemoryRemoteConfigProvider(
+      defaults: const {'limit': 1, 'name': 'default'},
+      remoteValues: const {'limit': 5},
+    );
+    final before = config.getInt('limit');
+    await config.fetch();
+    return 'limit: $before, then ${config.getInt('limit')}. '
+        'name: ${config.getString('name')}';
+  }
+
   // Analytics
 
   final _analytics = InMemoryAnalyticsProvider();
+
+  /// What the console provider prints. It is silent in release builds.
+  String printAnalytics() {
+    final lines = <String>[];
+    final ServicesAnalyticsProvider analytics = ConsoleAnalyticsProvider(
+      logger: lines.add,
+    )..trackScreen('showcase');
+    return lines.isEmpty
+        ? 'Nothing: this is a release build'
+        : 'Session ${analytics.sessionId.substring(0, 8)}\n${lines.join('\n')}';
+  }
 
   String trackScreen() {
     _analytics.trackScreen('showcase');
@@ -295,7 +382,24 @@ class ServicesDemos {
 
   String breadcrumb(String input) {
     _crashes.leaveBreadcrumb(input.isEmpty ? 'tapped' : input);
-    return '${_crashes.breadcrumbs.length} breadcrumbs';
+    final Breadcrumb last = _crashes.breadcrumbs.last;
+    return '${_crashes.breadcrumbs.length} breadcrumbs, last: ${last.message}';
+  }
+
+  /// What the console reporter prints, secrets hidden.
+  String printReport() {
+    final lines = <String>[];
+    runZoned(
+      () {
+        final CrashReporter reporter = ConsoleCrashReporter()
+          ..setCustomKey('password', 'sample');
+        reporter.recordError(StateError('sample'));
+      },
+      zoneSpecification: ZoneSpecification(
+        print: (_, _, _, line) => lines.add(line),
+      ),
+    );
+    return lines.join('\n').trim();
   }
 
   String recordError() {
@@ -334,10 +438,38 @@ class ServicesDemos {
     return _socket.connectionState.name;
   }
 
+  /// The real provider, with a server inside the app.
+  Future<String> realSocket() async {
+    final server = await LoopbackServer.start();
+    final socket = DartWebSocketProvider();
+    try {
+      final reply = socket.messages.first;
+      await socket.connect(server.socketUrl);
+      await socket.sendText('over a real socket');
+      return switch (await reply) {
+        WebSocketTextMessage(:final text) => 'Echo: $text',
+        WebSocketBinaryMessage(:final data) => 'Echo: ${data.length} bytes',
+      };
+    } finally {
+      socket.dispose();
+      await server.close();
+    }
+  }
+
   // Redaction
 
   static const sampleUrl =
       'https://sam:pw@api.invalid/search?q=shoes&otp=123456&key=abc#frag';
+
+  /// A value with a space, which must be hidden to its end.
+  static const urlWithSpace =
+      'https://api.invalid/login?password=correct horse&page=2';
+
+  /// What a crash report keeps of a text that starts with an address.
+  String redactMessage() {
+    final crashes = InMemoryCrashReporter()..leaveBreadcrumb(urlWithSpace);
+    return crashes.breadcrumbs.single.message;
+  }
 
   /// What a logger is given for a request to [input].
   Future<String> logRequest(String input) async {
@@ -369,11 +501,9 @@ class ServicesDemos {
   );
   late final _polling = PollingConnectivityProvider(_check);
 
-  void pretendOffline(bool offline) {
-    _offline = offline;
-    reported.report(
-      offline ? ConnectivityState.disconnected : ConnectivityState.connected,
-    );
+  void report(ConnectivityState state) {
+    _offline = state == ConnectivityState.disconnected;
+    reported.report(state);
   }
 
   Future<String> pollNow() async {
@@ -390,7 +520,7 @@ class ServicesDemos {
     _api.dispose();
     _auth.dispose();
     _authClient.dispose();
-    _push.dispose();
+    _stopListening();
     _socket.dispose();
     reported.dispose();
     _polling.dispose();

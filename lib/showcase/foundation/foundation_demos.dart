@@ -162,7 +162,7 @@ class FoundationDemos {
   }
 
   String fixedTime() {
-    final clock = FixedTimeProvider(const SyzygyTimestamp(90000));
+    final TimeProvider clock = FixedTimeProvider(const SyzygyTimestamp(90000));
     final since = clock.since(const SyzygyTimestamp(0));
     return 'Fixed clock: ${clock.now().secondsSinceEpoch} s, '
         '${since.totalMinutes} minutes after zero';
@@ -174,11 +174,14 @@ class FoundationDemos {
         '${value.inMilliseconds} ms';
   }
 
-  String validate(String input) =>
-      switch (const _EmailShapeRule().validate(input)) {
-        Valid() => 'Valid.',
-        Invalid(:final messages) => messages.join(' '),
-      };
+  String validate(String input) {
+    final ValidationResult result = const _EmailShapeRule().validate(input);
+    final kind = switch (result) {
+      Valid() => 'Valid',
+      Invalid() => 'Invalid',
+    };
+    return '$kind, isValid: ${result.isValid} ${result.messages.join(' ')}';
+  }
 
   // Contracts
 
@@ -193,16 +196,35 @@ class FoundationDemos {
       url: 'https://example.invalid/items',
       method: NetworkMethod.get,
     );
-    final response = await network.execute(request);
+    // Code that sends requests knows the contract only.
+    final NetworkClientProtocol client = network;
+    final response = await client.execute(request);
     return '${request.method.value} ${response.statusCode} '
         '${utf8.decode(response.data)}\nSuccess: ${response.isSuccess}';
   }
 
   Future<String> saveCount() async {
-    final count = await storage.get(_launches) ?? 0;
-    await storage.set(count + 1, _launches);
-    await storage.set(Uri.parse('https://example.invalid/$count'), _link);
-    return 'Saved ${count + 1} and ${await storage.get(_link)}';
+    final StorageProvider provider = storage;
+    final count = await provider.get(_launches) ?? 0;
+    await provider.set(count + 1, _launches);
+    await provider.set(Uri.parse('https://example.invalid/$count'), _link);
+    return 'Saved ${count + 1} and ${await provider.get(_link)}';
+  }
+
+  /// One key for each built-in codec, and the text each one stores.
+  Future<String> saveEveryType() async {
+    const text = StorageKey('text', StringStorageCodec());
+    const whole = StorageKey('whole', IntStorageCodec());
+    const decimal = StorageKey('decimal', DoubleStorageCodec());
+    const flag = StorageKey('flag', BoolStorageCodec());
+    await storage.set('hello', text);
+    await storage.set(7, whole);
+    await storage.set(2.5, decimal);
+    await storage.set(true, flag);
+    return [
+      for (final key in [text, whole, decimal, flag])
+        '${key.identifier}: "${storage.storage[key.identifier]}"',
+    ].join('\n');
   }
 
   Future<String> removeCount() async {
@@ -234,15 +256,22 @@ class FoundationDemos {
     return _authState();
   }
 
-  String _authState() => switch (auth.state) {
-    Authenticated() => 'Signed in.',
-    Unauthenticated() => 'Signed out.',
-    AuthExpired() => 'Session expired.',
-    Refreshing() => 'Refreshing.',
-  };
+  String _authState() => _describeAuth(auth);
+
+  static String _describeAuth(AuthProvider provider) {
+    final AuthState state = provider.state;
+    final kind = switch (state) {
+      Authenticated() => 'Signed in.',
+      Unauthenticated() => 'Signed out.',
+      AuthExpired() => 'Session expired.',
+      Refreshing() => 'Refreshing.',
+    };
+    return '$kind isAuthenticated: ${state.isAuthenticated}';
+  }
 
   String track() {
-    analytics.track(
+    final AnalyticsProvider provider = analytics;
+    provider.track(
       AnalyticsEvent(
         name: 'showcase_tap',
         properties: const {
@@ -255,9 +284,22 @@ class FoundationDemos {
       ),
     );
     final last = analytics.trackedEvents.last;
-    return 'Tracked ${analytics.trackedEvents.length}: ${last.name} '
-        '${last.properties}';
+    final properties = [
+      for (final MapEntry(:key, :value) in last.properties.entries)
+        '$key: ${_kind(value)} $value',
+    ];
+    return 'Tracked ${analytics.trackedEvents.length}: ${last.name}\n'
+        '${properties.join('\n')}';
   }
+
+  static String _kind(AnalyticsValue value) => switch (value) {
+    AnalyticsString() => 'string',
+    AnalyticsInteger() => 'integer',
+    AnalyticsDecimal() => 'decimal',
+    AnalyticsBoolean() => 'boolean',
+    AnalyticsList() => 'list',
+    AnalyticsObject() => 'object',
+  };
 
   String identify() {
     analytics.identify('demo-user', const {
@@ -295,13 +337,13 @@ class FoundationDemos {
           ? ConnectivityState.disconnected
           : ConnectivityState.connected,
     );
-    return '${connectivity.state.name}, connected: '
-        '${connectivity.isConnected}';
+    final ConnectivityProvider provider = connectivity;
+    return '${provider.state.name}, connected: ${provider.isConnected}';
   }
 
   Future<String> connectSocket() async {
     await socket.connect('wss://example.invalid');
-    return 'State: ${socket.connectionState.name}';
+    return _socketState(socket);
   }
 
   Future<String> sendSocket(String input) async {
@@ -311,7 +353,7 @@ class FoundationDemos {
     } on WebSocketError catch (error) {
       return '${error.code}: ${error.message}';
     }
-    final reply = socket.messages.first;
+    final Future<WebSocketMessage> reply = socket.messages.first;
     socket.receive(WebSocketTextMessage('echo: $text'));
     return switch (await reply) {
       WebSocketTextMessage(:final text) => 'Received "$text"',
@@ -321,7 +363,12 @@ class FoundationDemos {
 
   Future<String> disconnectSocket() async {
     await socket.disconnect();
-    return 'State: ${socket.connectionState.name}';
+    return _socketState(socket);
+  }
+
+  static String _socketState(WebSocketProvider provider) {
+    final WebSocketConnectionState state = provider.connectionState;
+    return 'State: ${state.name}';
   }
 
   // Shared types

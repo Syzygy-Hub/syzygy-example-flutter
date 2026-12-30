@@ -173,6 +173,12 @@ void main() {
     expect(afterTool.error, isNull);
   });
 
+  test('a failure that is not an AIError says so in plain words', () async {
+    final chat = chatWith(ScriptedProvider([() => throw StateError('odd')]));
+    await chat.send('hi');
+    expect(chat.error?.message, 'The assistant could not reply.');
+  });
+
   test('clear forgets everything, also during a reply', () async {
     final chat = chatWith(const FakeLLMProvider(delayMs: 5));
     final arrived = Completer<void>();

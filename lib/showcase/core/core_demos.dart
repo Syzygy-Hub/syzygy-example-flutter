@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:syzygy_core_flutter/syzygy_core_flutter.dart';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter_testing.dart';
 
@@ -184,7 +185,11 @@ class CoreDemos {
   );
   final _flags = InMemoryFeatureFlagProvider();
 
-  String _readFlag() => '${_flag.description}: ${_flags.value(_flag)}';
+  /// Code that asks for a flag knows the [FeatureFlagProvider] contract only.
+  static String _describeFlag(FeatureFlagProvider flags) =>
+      '${_flag.description}: ${flags.value(_flag)}';
+
+  String _readFlag() => _describeFlag(_flags);
 
   String readFlag() => _readFlag();
 
@@ -224,6 +229,16 @@ class CoreDemos {
     timeProvider: FixedTimeProvider(const SyzygyTimestamp(1000)),
   )..addDestination(_lines, minLevel: LogLevel.info);
 
+  /// [ConsoleLogDestination] prints, so it is added in debug builds only.
+  bool _printing = false;
+
+  String printToConsole() {
+    if (!kDebugMode) return 'Release builds add no console destination';
+    if (!_printing) _logger.addDestination(ConsoleLogDestination());
+    _printing = true;
+    return 'Later messages, debug included, go to the console too';
+  }
+
   String log(LogLevel level) {
     final message = '${level.name} message';
     switch (level) {
@@ -238,7 +253,9 @@ class CoreDemos {
       case LogLevel.critical:
         _logger.critical(message);
     }
-    return 'Kept (info and above):\n'
+    final kept = level >= LogLevel.info;
+    return '${level.name} is ${kept ? 'kept' : 'dropped'}. '
+        'Kept (info and above):\n'
         '${_lines.lines.isEmpty ? 'nothing' : _lines.lines.join('\n')}';
   }
 
@@ -289,7 +306,7 @@ class CoreDemos {
 
   final _debouncer = Debouncer(_delay);
   final _throttler = Throttler(_delay);
-  final _scheduler = DefaultScheduler();
+  final SchedulerProtocol _scheduler = DefaultScheduler();
   Completer<String>? _debounced;
 
   Future<String> debounce() {
@@ -315,7 +332,8 @@ class CoreDemos {
 
   Future<String> scheduleAndCancel() async {
     var ran = false;
-    final task = _scheduler.schedule(_delay, () => ran = true)..cancel();
+    final CancellableTask task = _scheduler.schedule(_delay, () => ran = true);
+    task.cancel();
     await Future<void>.delayed(_delay * 2);
     return 'Cancelled: ${task.isCancelled}, ran: $ran';
   }
@@ -334,10 +352,9 @@ class CoreDemos {
 
   // State
 
-  final _store = StateStore<int, int>(
-    0,
-    reducer: (count, step) => count + step,
-  );
+  static int _add(int count, int step) => count + step;
+  static const StateReducer<int, int> _reducer = _add;
+  final _store = StateStore<int, int>(0, reducer: _reducer);
   final _parity = <bool>[];
   late final StreamSubscription<bool> _selection;
 
@@ -351,23 +368,31 @@ class CoreDemos {
   // Validation
 
   String validate(String input) {
-    String check(ValidationRule<String> rule) {
-      final result = rule.validate(input);
-      return result.isValid ? 'valid' : result.messages.join(' ');
-    }
-
-    final required = RequiredValidator().validate(input);
+    final rules = <String, ValidationResult Function(String)>{
+      'Required': RequiredValidator().validate,
+      'Min 3': MinLengthValidator(3).validate,
+      'Max 20': MaxLengthValidator(20).validate,
+      'Email': const EmailValidator().validate,
+      'Strict email': const EmailValidator(strict: true).validate,
+      'Letters only': RegexValidator.fromSource('[a-z]+').validate,
+      'Digits only': RegexValidator(RegExp(r'\d+')).validate,
+      'All of min 3 and email': ValidationPipeline([
+        MinLengthValidator(3),
+        const EmailValidator(),
+      ], mode: ValidationMode.collectAll).validate,
+    };
     return [
-      'Required: ${required.isValid ? 'valid' : required.messages.join(' ')}',
-      'Min 3: ${check(MinLengthValidator(3))}',
-      'Max 20: ${check(MaxLengthValidator(20))}',
-      'Email: ${check(const EmailValidator())}',
-      'Strict email: ${check(const EmailValidator(strict: true))}',
-      'Letters only: ${check(RegexValidator.fromSource('[a-z]+'))}',
-      'Digits only: ${check(RegexValidator(RegExp(r'\d+')))}',
-      'All of min 3 and email: ${check(ValidationPipeline([MinLengthValidator(3), const EmailValidator()], mode: ValidationMode.collectAll))}',
+      for (final MapEntry(key: name, value: check) in rules.entries)
+        '$name: ${switch (check(input)) {
+          Valid() => 'valid',
+          Invalid(:final messages) => messages.join(' '),
+        }}',
     ].join('\n');
   }
+
+  // Version
+
+  String version() => 'Core ${SyzygyCore.version}';
 
   void dispose() {
     _bus.dispose();

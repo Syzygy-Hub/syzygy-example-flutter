@@ -6,26 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [3.5.7] - 2026-12-30
 
-The app now grows from the `syzygy-base-flutter` 3.5.7 skeleton. It needs the 3.5.7 Syzygy libraries.
+Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skeleton.
 
 ### Added
-- Demo mode, on by default in debug and release builds: a backend inside the app answers every request, and a badge shows on every screen. The switch is in Settings and is kept across restarts
-- An Activity screen with paging, relative dates and pull to refresh, and a greeting with the user's name on Home
-- An Assistant: streamed chat with the current AI provider, Stop, Retry, and a tool that changes the app's theme
-- AI Settings: the built-in demo assistant, OpenAI-style, Claude, or a custom service from a template. Keys are kept in secure storage only. Demo mode always uses the demo assistant
-- An Appearance setting (System, Light, Dark), kept across restarts, and Settings before sign-in
-- A Showcase with a page for each layer, and a "Together" page with the earlier Features demos
-- Every layer's registrations from Base: connectivity, analytics, Core's router, AI and its memory. The app lifecycle reaches Core
-- `showcase-coverage.json` lists the files shared with Base
+- Demo mode, on by default in debug and release builds: a backend inside the app, a badge on every screen, and a switch in Settings
+- Home greets the user from `GET /me`; Activity lists `GET /items` page by page
+- Assistant: a chat with a streamed reply, stop, retry, and a tool that changes the theme
+- AI Settings: Demo, OpenAI-style, Claude or Custom, with the key in the Keychain or Keystore
+- Appearance (System, Light, Dark), kept across restarts with `shared_preferences`
+- Settings can be opened before signing in
+- Showcase: every public feature of the five libraries, with a gallery of every UI component
+- `showcase-coverage.json`: the files shared with Base, and the public names that are not shown, with reasons
+- Tests that open every showcase entry and use its controls
 
 ### Changed
-- **Breaking:** Demo mode replaces the debug-only demo login, and uses `/me` and `/items` as well as the sign-in endpoints
-- The Theme demo changes a preview panel only
-- `shared_preferences` keeps the settings
+- **Breaking:** the Features screen is now Showcase > Together
+- **Breaking:** the demo account works in release builds too, and only while Demo mode is on
+- Signing out clears the user, the activity list, the chat and what the showcase holds
+- The Theme card changes its own preview panel; the look of the app is set in Settings
 - Android builds use NDK 28.2.13676358, the current Flutter default, instead of 29.0.13113456
 
 ### Removed
-- **Breaking:** the Features screen and `ThemeController`
+- **Breaking:** `DemoTransport` and `ThemeController`
 
 ## [3.5.0] - 2026-12-26
 

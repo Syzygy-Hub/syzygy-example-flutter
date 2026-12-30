@@ -12,6 +12,10 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # Dates in other languages
+  flutter_localizations:
+    sdk: flutter
+
   # Syzygy layers
   syzygy_foundation_flutter: 3.5.0
   syzygy_core_flutter: 3.5.0

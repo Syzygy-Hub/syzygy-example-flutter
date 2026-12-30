@@ -7,75 +7,126 @@
 
 # syzygy-example-flutter
 
-A Flutter example app (Dart): the [Syzygy Base](https://github.com/Syzygy-Hub/syzygy-base-flutter) skeleton grown into an app, with sign-in, activity, settings and a Demo mode, plus a showcase that tries the libraries out. It is 3.5.7 and needs the 3.5.7 libraries.
+The [Syzygy Base](https://github.com/Syzygy-Hub/syzygy-base-flutter) skeleton grown into a full Flutter app: sign-in, a paged list, an AI assistant, settings, and a showcase of every library feature.
 
 > This is an example application. It is **not published** to any package registry. Its only release artefact is a GitHub Release.
+
+## What is inside
+
+| Screen | What it does |
+|---|---|
+| Sign in | Email and password, checked by your server or by the demo backend |
+| Home | A greeting from `GET /me`, and links to the other screens |
+| Activity | `GET /items` page by page, with relative dates and pull to refresh |
+| Assistant | A chat with a streamed reply and a tool that changes the theme |
+| Showcase | Every public feature of the five libraries, live |
+| Settings | Demo mode, Appearance, AI Settings, app details and **Sign out** |
+
+## Demo mode
+
+On by default, in debug and release builds. A **Demo** badge shows on every screen, and a backend inside the app answers every request, whatever server address is set. No request leaves the device.
+
+| Field | Value |
+|---|---|
+| Email | `demo@syzygy.dev` |
+| Password | `demo1234` |
+
+These are demo values only, not secrets. **Use the demo account** on the sign-in screen fills them in.
+
+Turn Demo mode off in **Settings**. That signs the demo user out, clears the demo data and switches to your server. With no address set, sign-in says "API base URL not configured". A real session is kept while Demo mode is on and comes back when it is turned off.
+
+## Assistant and AI Settings
+
+The assistant works without a key: it then uses the demo assistant, which runs on the device. Try "dark mode". To use a real service, turn Demo mode off and open **Settings > AI Settings**:
+
+| Provider | Fields |
+|---|---|
+| OpenAI-style | Base URL, model, API key |
+| Claude | Model, API key |
+| Custom | URL, model, API key |
+
+- While Demo mode is on, the demo assistant is always used, whatever is saved.
+- The key is kept in the Keychain or Keystore, never shown or logged, and **Remove key** deletes it.
+- A key stored on a device can still be extracted. A production app should call its own server.
+- For another service, copy `lib/features/assistant/data/custom_service.dart` and change the request and the two readers.
+
+## Showcase
+
+Each entry has a control and a visible result. Everything runs on the device, against fakes or servers inside the app.
+
+| Page | Entries |
+|---|---|
+| Together | Networking, token refresh, events, state, streaming, theme |
+| Foundation | IDs, time, versions, errors, load state, paging, every contract, test fixtures |
+| Core | Dependency injection, configuration, event bus, flags, navigation, scheduling, state, validation |
+| Services | Networking, authentication, storage, files, WebSocket, push, redaction, online and offline |
+| UI | Every component with its main states, plus themes and tokens |
+| AI | Chat, errors, memory, search, the three connectors, agent |
+
+`showcase-coverage.json` lists the few public names that are not shown, each with a reason.
+
+## Project structure
+
+```
+config/                    Dev and prod values
+lib/
+├── main.dart, app.dart    Entry point, theme, lifecycle and the Demo badge
+├── config/, core/, theme/ Settings, storage, crash reporting, API client
+├── di/, navigation/       Composition root and routes
+├── demo/                  Demo mode: the backend and the badge
+├── features/              The app: auth, home, activity, assistant, settings
+└── showcase/              One folder per page; only shows the libraries
+test/                      Unit and widget tests
+```
+
+The app starts from Base: the same folders, start-up order, crash reporting and server address rules. The files listed under `sharedWithBase` in `showcase-coverage.json` are the same as in Base apart from the app's name. Nothing in `lib/features/` uses `lib/showcase/`, so you can delete that folder, its routes in `lib/navigation/`, its row on Home and the `flutter_localizations` dependency.
 
 ## Requirements
 
 - Flutter 3.35.0+ (Dart 3.9+)
 - iOS 15.0+ with Xcode 16+
-- Android 7.0+ (API 24) with Android Studio
+- Android 7.0+ (API 24) with Android Studio and NDK 28.2.13676358
 
-## How to run
+## Getting started
 
-```sh
-git clone https://github.com/Syzygy-Hub/syzygy-example-flutter.git
-cd syzygy-example-flutter
-flutter pub get
-flutter run --dart-define-from-file=config/dev.json
-```
+1. Clone the repository:
+   ```sh
+   git clone https://github.com/Syzygy-Hub/syzygy-example-flutter.git
+   cd syzygy-example-flutter
+   ```
+2. This version needs the 3.5.7 libraries, and `pubspec.yaml` still pins 3.5.0. Until 3.5.7 is published, build against local clones of the five libraries with a `pubspec_overrides.yaml`, as the [Base README](https://github.com/Syzygy-Hub/syzygy-base-flutter#installation) describes. Git ignores it.
+3. Run the app on a simulator or emulator, and choose **Use the demo account**:
+   ```sh
+   flutter pub get
+   flutter run --dart-define-from-file=config/dev.json
+   ```
 
-### Demo mode
+## Connect your server
 
-Demo mode is on until you turn it off in Settings, in debug and release builds. While it is on, a backend inside the app answers every request, whatever server address is set, and a "Demo" badge shows on every screen. "Use the demo account" fills in `demo@syzygy.dev` / `demo1234`. These are demo values, not secrets. Turning it off signs the demo user out and clears the demo data; a real session is kept while Demo mode is on.
+Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matching file with `--dart-define-from-file`, then turn Demo mode off. Release builds accept `https` only; debug builds also accept `http` for a local server. The server answers:
 
-### Assistant and AI Settings
+| Request | Answer |
+|---|---|
+| `POST /auth/login` with JSON `email`, `password` | `{"access_token","refresh_token","expires_in"}`; 400, 401 or 403 when refused |
+| `POST /auth/refresh` with form fields `grant_type=refresh_token`, `refresh_token` | The same fields; 400 or 401 signs the user out |
+| `POST /auth/logout` with JSON `refresh_token` | Any answer; the device is signed out either way |
+| `GET /me` | `{"name","email"}` |
+| `GET /items?page=1&page_size=20` | `{"items":[{"id","title","created_at"}],"page","page_size","total"}`, newest first |
 
-**Assistant** chats with the provider chosen under Settings, **AI Settings**: "Demo", "OpenAI-style", "Claude" or "Custom". Ask for "dark mode" to see a tool call change the theme. The demo assistant runs inside the app; it is used in Demo mode and whenever no key is saved. Keys are kept in the Keychain or Keystore only, but a key stored on a device can be extracted: a production app should call its own server. For another service, copy `lib/features/assistant/data/custom_service.dart`.
+`/me` and `/items` get `Authorization: Bearer <access token>` over `https`. `id` is a string and `created_at` is ISO 8601, for example `2026-12-30T10:00:00Z`.
 
-## Showcase
-
-Sign in, then open **Showcase** from the home screen: one page for each layer, and **Together** for the demos below. Everything runs inside the app, with no network and no API keys.
-
-| Demo | What it shows | Libraries |
-|---|---|---|
-| Networking | A request, a server error and a retry | Services `HttpNetworkClient` |
-| Token refresh | Expire a sample token, send five requests, see one refresh | Services `TokenAuthProvider`, `AuthenticatedNetworkClient` |
-| Events | Publish an event and see what the subscriber received | Core `EventBus` |
-| State | A counter | Core `StateStore` |
-| Streaming | A reply arriving word by word, with Cancel | AI `OpenAICompatibleProvider`, `AICancellationToken` |
-| Theme | System, light or dark, in two colour sets | UI `SyzygyTheme`, `SyzygyThemeProvider` |
-
-The fake servers are in `lib/showcase/together/`. The token refresh demo has its own sample token in memory and does not touch your session. The theme demo changes a preview panel only.
-
-## Point it at your server
-
-Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matching file, and turn Demo mode off in Settings:
+## Release
 
 ```sh
-flutter run --dart-define-from-file=config/dev.json
 flutter build appbundle --dart-define-from-file=config/prod.json
 ```
 
-The URL must use `https` (debug builds also accept `http` for a local server). With no usable URL, sign-in is refused with "API base URL not configured".
-
-| Request | Body | Response |
-|---|---|---|
-| `POST {base}/auth/login` | JSON `{"email", "password"}` | `{"access_token", "refresh_token", "expires_in"}` |
-| `POST {base}/auth/refresh` | form `grant_type=refresh_token&refresh_token=...` | same as login |
-| `POST {base}/auth/logout` | JSON `{"refresh_token"}`, bearer access token | ignored |
-| `GET {base}/me` | bearer access token | `{"name", "email"}` |
-| `GET {base}/items?page=1&page_size=20` | bearer access token | `{"items": [{"id", "title", "created_at"}], "page", "page_size", "total"}` |
-
-Pages start at 1 and are newest first. `id` is a string and `created_at` is ISO 8601, such as `2026-03-05T11:55:00Z`. The access token is only ever attached over `https`.
-
-## Before you release
-
 - **Android signing:** copy `android/key.properties.example` to `android/key.properties` and fill it in. Without it, release builds are debug-signed and cannot be published.
-- **iOS signing:** choose your team in Xcode (none is set).
+- **iOS signing:** choose your team in Xcode; the project ships without one.
+- Release builds add no log destination and accept only an `https` server address.
 - **Crash reporting:** replace `NoOpCrashReporter` in `lib/di/app_module.dart`.
 - **Icons:** replace the placeholder app icons.
+- Demo mode is part of release builds. For a real app, remove `lib/demo/`, its use in `lib/di/app_module.dart` and `lib/app.dart`, and the switch in Settings.
 
 ## Checks
 
@@ -85,19 +136,21 @@ flutter analyze
 flutter test
 ```
 
+The tests open every showcase entry and use its controls. The [example check](https://github.com/Syzygy-Hub/.github/tree/main/engineering/tooling/example-check) reports a public feature that is not shown and a shared file that differs from Base.
+
 ## Library compatibility
 
-The five layers are pinned to exact versions in `pubspec.yaml`. See the compatibility table in [example-apps-standard.md](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/example-apps-standard.md#4-compatibility-table).
+Version 3.5.7 needs the 3.5.7 libraries; its row is added when it is released. The table format is in the [example apps standard](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/example-apps-standard.md#4-compatibility-table).
 
 | Example release | Foundation | Core | Services | AI | UI | Status |
 |---|---|---|---|---|---|---|
-| 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | Current |
-| 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Previous release |
-| 1.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Older release |
+| 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | Latest release |
+| 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Earlier release |
+| 1.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Earlier release |
 
 ## Versioning and release
 
-This example versions independently of the Syzygy libraries. Releases are tagged with bare strict semver, for example `3.0.0`, with no `v` prefix. The release workflow creates a GitHub Release from the matching CHANGELOG section. Nothing is published to a registry.
+This example versions independently of the Syzygy libraries. Releases are tagged with bare strict semver, for example `3.5.0`, with no `v` prefix. The release workflow creates a GitHub Release from the matching CHANGELOG section. Nothing is published to a registry.
 
 ## Contributing
 

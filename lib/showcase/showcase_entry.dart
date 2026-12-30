@@ -12,13 +12,17 @@ class ShowcaseAction {
   final FutureOr<String> Function(String input) run;
 }
 
-/// One library feature: what it is, controls to try it and the visible result.
+/// Builds controls that report what they did with `show`.
+typedef ShowcaseControl = Widget Function(ValueChanged<String> show);
+
+/// The screen of one library feature: what it is, controls to try it and the
+/// visible result.
 class ShowcaseEntry extends StatefulWidget {
   const ShowcaseEntry({
     super.key,
     required this.title,
     required this.summary,
-    required this.actions,
+    this.actions = const [],
     this.inputLabel,
     this.control,
   });
@@ -28,8 +32,8 @@ class ShowcaseEntry extends StatefulWidget {
   final List<ShowcaseAction> actions;
   final String? inputLabel;
 
-  /// A control that is not a button, shown above the buttons.
-  final Widget? control;
+  /// Controls that are not plain buttons, shown above the buttons.
+  final ShowcaseControl? control;
 
   @override
   State<ShowcaseEntry> createState() => _ShowcaseEntryState();
@@ -37,7 +41,7 @@ class ShowcaseEntry extends StatefulWidget {
 
 class _ShowcaseEntryState extends State<ShowcaseEntry> {
   final _input = TextEditingController();
-  String _result = 'Nothing yet.';
+  String? _result;
 
   @override
   void dispose() {
@@ -52,51 +56,117 @@ class _ShowcaseEntryState extends State<ShowcaseEntry> {
     } catch (error) {
       result = 'Unexpected: $error';
     }
+    _show(result);
+  }
+
+  void _show(String result) {
     if (mounted) setState(() => _result = result);
   }
 
   @override
   Widget build(BuildContext context) {
-    final typography = SyzygyThemeProvider.of(context).typography;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: CardView(
+    final theme = SyzygyThemeProvider.of(context);
+    return Scaffold(
+      appBar: SyzygyAppBar(title: widget.title, leading: const AppBackButton()),
+      body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.sm,
           children: [
-            Semantics(
-              container: true,
-              header: true,
-              child: Text(widget.title, style: typography.headline),
-            ),
-            Text(widget.summary),
-            if (widget.inputLabel case final label?)
-              TextField(
-                controller: _input,
-                decoration: InputDecoration(labelText: label),
-              ),
-            ?widget.control,
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final action in widget.actions)
-                  OutlinedButton(
-                    onPressed: () => _run(action),
-                    child: Text(action.label),
-                  ),
-              ],
-            ),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _result,
-                key: ValueKey('result-${widget.title}'),
-                style: const TextStyle(fontWeight: FontWeight.w600),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.md,
+                  children: [
+                    Text(
+                      widget.summary,
+                      style: theme.typography.subheadline.copyWith(
+                        color: theme.colors.textSecondary,
+                      ),
+                    ),
+                    if (widget.inputLabel case final label?)
+                      TextInput(label: label, controller: _input),
+                    ?widget.control?.call(_show),
+                    for (final action in widget.actions)
+                      SecondaryButton(
+                        label: action.label,
+                        onPressed: () => _run(action),
+                      ),
+                  ],
+                ),
               ),
             ),
+            if (_result case final result?) _Result(result),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the last control led to. It stays in view below long entries.
+class _Result extends StatelessWidget {
+  const _Result(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = SyzygyThemeProvider.of(context);
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.3,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colors.surface,
+        border: Border(top: BorderSide(color: theme.colors.border)),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            text,
+            key: const ValueKey('showcase-result'),
+            style: theme.typography.body.copyWith(
+              color: theme.colors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One page of the showcase: its entries by title. A tap opens the entry.
+class ShowcasePage extends StatelessWidget {
+  const ShowcasePage({super.key, required this.title, required this.entries});
+
+  final String title;
+  final List<ShowcaseEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: SyzygyAppBar(title: title, leading: const AppBackButton()),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final entry in entries)
+                ListRow(
+                  title: entry.title,
+                  subtitle: entry.summary,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute<void>(builder: (_) => entry)),
+                ),
+            ],
+          ),
         ),
       ),
     );

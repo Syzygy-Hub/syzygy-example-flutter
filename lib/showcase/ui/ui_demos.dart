@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show TextEditingController;
+import 'package:flutter/material.dart' show Locale, TextEditingController;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter_testing.dart';
 import 'package:syzygy_services_flutter/syzygy_services_flutter.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
@@ -107,6 +108,18 @@ class UiDemos {
     'Refresh failed, value kept',
   );
 
+  // Error view
+
+  final error = ValueNotifier<SyzygyError?>(null);
+
+  String showError({required bool retryable}) {
+    final shown = retryable ? _timeout : _forbidden;
+    error.value = shown;
+    return '${shown.code}, retryable: ${shown.isRetryable}';
+  }
+
+  void clearError() => error.value = null;
+
   // Offline banner
 
   final detector = ReportedConnectivityProvider();
@@ -118,12 +131,44 @@ class UiDemos {
 
   // Dates
 
-  static const formatter = SyzygyDateFormatter();
+  static const locales = {
+    'US English': Locale('en', 'US'),
+    'UK English': Locale('en', 'GB'),
+    'Hindi': Locale('hi'),
+  };
+
+  /// Flutter has no words for relative times, so the app gives them.
+  static final _hindi = const SyzygyStrings().copyWith(
+    justNow: 'अभी',
+    minutesAgo: (n) => '$n मिनट पहले',
+    hoursAgo: (n) => '$n घंटे पहले',
+    daysAgo: (n) => '$n दिन पहले',
+    inMinutes: (n) => '$n मिनट में',
+    inHours: (n) => '$n घंटे में',
+    inDays: (n) => '$n दिन में',
+  );
+
+  final formatter = ValueNotifier(const SyzygyDateFormatter());
+  final locale = ValueNotifier('US English');
+
+  Future<String> chooseLocale(String name) async {
+    final chosen = locales[name]!;
+    final loaded = await SyzygyDateFormatter.load(
+      chosen,
+      delegate: GlobalMaterialLocalizations.delegate,
+      strings: name == 'Hindi' ? _hindi : const SyzygyStrings(),
+    );
+    if (_disposed) return '';
+    locale.value = name;
+    formatter.value = loaded;
+    return '$name: ${format(SyzygyDateStyle.medium)}';
+  }
+
   final date = ValueNotifier<DateTime>(DateTime(2026, 3, 5, 14, 30));
 
   String format(SyzygyDateStyle style, {Duration ago = Duration.zero}) {
     final at = SyzygyTimestamp(date.value.millisecondsSinceEpoch);
-    return formatter.format(
+    return formatter.value.format(
       timestamp: at,
       style: style,
       now: SyzygyTimestamp(at.millisecondsSinceEpoch + ago.inMilliseconds),
@@ -208,7 +253,19 @@ class UiDemos {
 
   // Phone numbers
 
-  final phone = ValueNotifier<String>('');
+  static const countries = [
+    PhoneCountry(flagEmoji: '🇮🇳', dialCode: '+91', name: 'India'),
+    PhoneCountry(flagEmoji: '🇬🇧', dialCode: '+44', name: 'United Kingdom'),
+    PhoneCountry(flagEmoji: '🇺🇸', dialCode: '+1', name: 'United States'),
+  ];
+
+  static String describePhone(PhoneNumberValue value) =>
+      'Shown: ${value.formatted}\nTo store: ${value.e164}';
+
+  String normalize() {
+    const typed = '(+44) 20-7946 0958';
+    return '"$typed" becomes ${normalizePhoneNumber(typed)}';
+  }
 
   String phoneTable() => [
     for (final (code, digits) in const [
@@ -231,7 +288,9 @@ class UiDemos {
     date.dispose();
     items.dispose();
     image.dispose();
-    phone.dispose();
+    error.dispose();
+    formatter.dispose();
+    locale.dispose();
     _server?.then((server) => server.close());
   }
 }

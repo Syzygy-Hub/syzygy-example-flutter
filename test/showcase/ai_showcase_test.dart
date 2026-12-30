@@ -1,27 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syzygy_ai_flutter/syzygy_ai_flutter.dart';
+import 'package:syzygy_example/showcase/ai/agent_demo.dart';
 import 'package:syzygy_example/showcase/ai/ai_demos.dart';
 import 'package:syzygy_example/showcase/ai/ai_showcase_screen.dart';
-import 'package:syzygy_example/showcase/showcase_entry.dart';
 import 'package:syzygy_ui_flutter/syzygy_ui_flutter.dart';
 
 import '../support/app_harness.dart';
-
-Future<void> _tap(WidgetTester tester, String label) async {
-  final button = find.widgetWithText(OutlinedButton, label);
-  await tester.ensureVisible(button);
-  await tester.tap(button);
-  for (var i = 0; i < 40; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-String? _result(WidgetTester tester, String title) =>
-    tester.widget<Text>(find.byKey(ValueKey('result-$title'))).data;
-
-Brightness _brightness(WidgetTester tester) =>
-    Theme.of(tester.element(find.text('Chat'))).brightness;
+import '../support/showcase_harness.dart';
 
 void main() {
   group('logic', () {
@@ -59,7 +45,7 @@ void main() {
         'AI code rate_limited, Foundation code server_error',
       );
       expect(demos.error.value?.message, 'The fake provider was told to fail');
-      demos.clearError();
+      await demos.retry();
       expect(demos.error.value, isNull);
     });
 
@@ -98,41 +84,76 @@ void main() {
     expect(find.byType(AiShowcaseScreen), findsOneWidget);
   });
 
-  testWidgets('every control shows a result', (tester) async {
-    // A phone-sized screen, so overflows show up.
-    tester.view.physicalSize = const Size(360, 780);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: AiShowcaseScreen()));
-
-    final entries = tester
-        .widgetList<ShowcaseEntry>(find.byType(ShowcaseEntry))
-        .toList();
-    expect(entries, hasLength(7));
-
-    for (final entry in entries) {
-      for (final action in entry.actions) {
-        await _tap(tester, action.label);
-        final text = _result(tester, entry.title);
-        final reason = '${entry.title}: ${action.label}';
-        expect(text, isNot('Nothing yet.'), reason: reason);
-        expect(text, isNot(startsWith('Unexpected')), reason: reason);
-        expect(tester.takeException(), isNull, reason: reason);
-      }
-    }
+  testWidgets('every entry opens and every button gives a result', (
+    tester,
+  ) async {
+    await pumpShowcase(tester, const AiShowcaseScreen());
+    await expectEveryEntryWorks(tester, const [
+      'Chat',
+      'Errors',
+      'Memory',
+      'Search',
+      'OpenAI-style connector',
+      'Claude connector',
+      'Custom connector',
+      'Agent',
+    ]);
   });
 
-  testWidgets('theme and error view change the page', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AiShowcaseScreen()));
-    expect(_brightness(tester), Brightness.light);
-    await _tap(tester, 'Dark mode');
-    expect(_brightness(tester), Brightness.dark);
-    // The result survives the theme change.
-    expect(_result(tester, 'Chat'), 'Called set_theme(dark)');
-    await _tap(tester, 'Light mode');
-    expect(_brightness(tester), Brightness.light);
+  testWidgets('every entry fits a small phone with large text', (tester) async {
+    await expectEveryEntryFits(tester, const AiShowcaseScreen());
+  });
 
-    await _tap(tester, 'Rate limited');
-    expect(find.byType(SyzygyErrorView), findsOneWidget);
+  testWidgets('a tool call themes the panel only, and errors can be retried', (
+    tester,
+  ) async {
+    await pumpShowcase(tester, const AiShowcaseScreen());
+    Finder button(String label) => find.widgetWithText(SecondaryButton, label);
+    Color? replyColor() =>
+        tester.widget<Text>(find.textContaining('Reply:')).style?.color;
+
+    expect(
+      await tapIn(tester, 'Chat', button('Dark mode')),
+      'Called set_theme(dark)',
+    );
+    expect(replyColor(), SyzygyTheme.dark.colors.textPrimary);
+    expect(
+      Theme.of(tester.element(find.text('Chat'))).brightness,
+      Brightness.light,
+    );
+    await tapIn(tester, 'Chat', button('Light mode'));
+    expect(replyColor(), SyzygyTheme.defaultTheme.colors.textPrimary);
+
+    for (final label in ['Rate limited', 'No network', 'Timeout']) {
+      await tapIn(tester, 'Errors', button(label));
+      expect(
+        await tapIn(tester, 'Errors', find.text('Retry')),
+        startsWith('Answered:'),
+      );
+      expect(find.byType(SyzygyErrorView), findsNothing);
+    }
+    await tapIn(tester, 'Errors', button('Bad key'));
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  test('the agent asks before it runs a tool', () async {
+    expect(
+      await runAgent(approve: true),
+      'set_theme: ok. The theme would be dark.\n'
+      'Answer: Done.\nStopped because: completed',
+    );
+    expect(await runAgent(approve: false), contains('not approved'));
+  });
+
+  test('request options and parts reach the body', () async {
+    final demos = AiDemos(delayMs: 0);
+    addTearDown(demos.dispose);
+    expect(
+      await demos.requestOptions(),
+      allOf(contains('tool_choice: required'), contains('json_schema')),
+    );
+    final parts = await demos.contentParts();
+    expect(parts, startsWith('Sent: text, image_url, file'));
+    expect(parts, isNot(contains('Hm.')));
   });
 }
