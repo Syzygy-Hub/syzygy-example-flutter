@@ -16,9 +16,10 @@ jobs:
     uses: Syzygy-Hub/.github/.github/workflows/flutter-ci.yml@main
     with:
       working_directory: '.'
-      runner: ubuntu-latest
-      flutter_version: '3.35.0'
-      build_smoke_android: false
+      runner: ubuntu-26.04
+      flutter_version: '3.44.0'
+      build_smoke_android: true
+      build_smoke_ios: true
       coverage: true
       upload_artifacts: true
       org_config_sha: 'main'

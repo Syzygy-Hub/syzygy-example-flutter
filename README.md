@@ -1,4 +1,4 @@
-[![Flutter](https://img.shields.io/badge/Flutter-Dart-7F77DD?style=flat)](https://flutter.dev/) [![Dart](https://img.shields.io/badge/Dart-3.9-1D9E75?logo=dart&logoColor=white&style=flat)](https://dart.dev) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-example-flutter/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+[![Flutter](https://img.shields.io/badge/Flutter-Dart-7F77DD?style=flat)](https://flutter.dev/) [![Dart](https://img.shields.io/badge/Dart-3.9-1D9E75?logo=dart&logoColor=white&style=flat)](https://dart.dev) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-example-flutter/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.7-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-example-flutter/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Syzygy-Hub/.github/main/brand/assets/banners/syzygy-banner-dark-1200.png">
@@ -7,67 +7,126 @@
 
 # syzygy-example-flutter
 
-A Flutter example app (Dart): the [Syzygy Base](https://github.com/Syzygy-Hub/syzygy-base-flutter) 3.5.0 app, with login, session handling, navigation and theming, plus a Features screen that tries the libraries out.
+The [Syzygy Base](https://github.com/Syzygy-Hub/syzygy-base-flutter) skeleton grown into a full Flutter app: sign-in, a paged list, an AI assistant, settings, and a showcase of every library feature.
 
 > This is an example application. It is **not published** to any package registry. Its only release artefact is a GitHub Release.
 
-## Requirements
+## What is inside
 
-- Flutter 3.35.0+ (Dart 3.9+)
-- iOS 15.0+ with Xcode 16+
-- Android 7.0+ (API 24) with Android Studio
+| Screen | What it does |
+|---|---|
+| Sign in | Email and password, checked by your server or by the demo backend |
+| Home | A greeting from `GET /me`, and links to the other screens |
+| Activity | `GET /items` page by page, with relative dates and pull to refresh |
+| Assistant | A chat with a streamed reply and a tool that changes the theme |
+| Showcase | Every public feature of the five libraries, live |
+| Settings | Demo mode, Appearance, AI Settings, app details and **Sign out** |
 
-## How to run
+## Demo mode
 
-```sh
-git clone https://github.com/Syzygy-Hub/syzygy-example-flutter.git
-cd syzygy-example-flutter
-flutter pub get
-flutter run --dart-define-from-file=config/dev.json
+On by default, in debug and release builds. A **Demo** badge shows on every screen, and a backend inside the app answers every request, whatever server address is set. No request leaves the device.
+
+| Field | Value |
+|---|---|
+| Email | `demo@syzygy.dev` |
+| Password | `demo1234` |
+
+These are demo values only, not secrets. **Use the demo account** on the sign-in screen fills them in.
+
+Turn Demo mode off in **Settings**. That signs the demo user out, clears the demo data and switches to your server. With no address set, sign-in says "API base URL not configured". A real session is kept while Demo mode is on and comes back when it is turned off.
+
+## Assistant and AI Settings
+
+The assistant works without a key: it then uses the demo assistant, which runs on the device. Try "dark mode". To use a real service, turn Demo mode off and open **Settings > AI Settings**:
+
+| Provider | Fields |
+|---|---|
+| OpenAI-style | Base URL, model, API key |
+| Claude | Model, API key |
+| Custom | URL, model, API key |
+
+- While Demo mode is on, the demo assistant is always used, whatever is saved.
+- The key is kept in the Keychain or Keystore, never shown or logged, and **Remove key** deletes it.
+- A key stored on a device can still be extracted. A production app should call its own server.
+- On iOS, Keychain items stay after the app is deleted, so use **Remove key** first.
+- For another service, copy `lib/features/assistant/data/custom_service.dart` and change the request and the two readers.
+
+## Showcase
+
+Each entry has a control and a visible result. Everything runs on the device, against fakes or servers inside the app.
+
+| Page | Entries |
+|---|---|
+| Together | Networking, token refresh, events, state, streaming, theme |
+| Foundation | IDs, time, versions, errors, load state, paging, every contract, test fixtures |
+| Core | Dependency injection, configuration, event bus, flags, navigation, scheduling, state, validation |
+| Services | Networking, authentication, storage, files, WebSocket, push, redaction, online and offline |
+| UI | Every component with its main states, plus themes and tokens |
+| AI | Chat, errors, memory, search, the three connectors, agent |
+
+`showcase-coverage.json` lists the few public names that are not shown, each with a reason.
+
+## Project structure
+
+```
+config/                    Dev and prod values
+lib/
+├── main.dart, app.dart    Entry point, theme, lifecycle and the Demo badge
+├── config/, core/, theme/ Settings, storage, crash reporting, API client
+├── di/, navigation/       Composition root and routes
+├── demo/                  Demo mode: the backend and the badge
+├── features/              The app: auth, home, activity, assistant, settings
+└── showcase/              One folder per page; only shows the libraries
+test/                      Unit and widget tests
 ```
 
-### Demo login
+The app starts from Base: the same folders, start-up order, crash reporting and server address rules. The files listed under `sharedWithBase` in `showcase-coverage.json` are the same as in Base apart from the app's name. Nothing in `lib/features/` uses `lib/showcase/`, so you can delete that folder, its routes in `lib/navigation/`, its row on Home and the `flutter_localizations` dependency.
 
-In a debug build with no API base URL, the login screen says "Demo mode" and accepts `demo@syzygy.dev` / `demo1234`. No server is contacted. These are demo values, not secrets. Release builds do not have a demo login.
+## Requirements
 
-## Features screen
+- Flutter 3.44.0+ (Dart 3.9+)
+- iOS 17.0+ with Xcode 16+
+- Android 10+ (API 29) with Android Studio and NDK 28.2.13676358
 
-Sign in, then open **Features** from the home screen. Everything runs inside the app, with no network and no API keys.
+## Getting started
 
-| Demo | What it shows | Libraries |
-|---|---|---|
-| Networking | A request, a server error and a retry | Services `HttpNetworkClient` |
-| Token refresh | Expire a sample token, send five requests, see one refresh | Services `TokenAuthProvider`, `AuthenticatedNetworkClient` |
-| Events | Publish an event and see what the subscriber received | Core `EventBus` |
-| State | A counter | Core `StateStore` |
-| Streaming | A reply arriving word by word, with Cancel | AI `OpenAICompatibleProvider`, `AICancellationToken` |
-| Theme | System, light or dark, in two colour sets | UI `SyzygyTheme`, `SyzygyThemeProvider` |
+1. Clone the repository:
+   ```sh
+   git clone https://github.com/Syzygy-Hub/syzygy-example-flutter.git
+   cd syzygy-example-flutter
+   ```
+2. Run the app on a simulator or emulator, and choose **Use the demo account**:
+   ```sh
+   flutter pub get
+   flutter run --dart-define-from-file=config/dev.json
+   ```
 
-The fake servers are in `lib/features/features/data/`. The token refresh demo has its own sample token in memory and does not touch your session. The theme choice is not saved.
+## Connect your server
 
-## Point it at your server
+Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, pass the matching file with `--dart-define-from-file`, then turn Demo mode off. Release builds accept `https` only; debug builds also accept `http` to `localhost` and `127.0.0.1`. Any other `http` address counts as not configured, so nothing is sent to it. Tokens are only ever sent over `https`: with an `http` address, you can sign in, but token refresh is off, sign-out sends no token, and requests such as `/me` go out without one. To reach a server on your computer from an Android emulator or device, run `adb reverse tcp:8080 tcp:8080` and use `http://localhost:8080`. The server answers:
 
-Set `API_BASE_URL` in `config/dev.json` and `config/prod.json`, then pass the matching file:
+| Request | Answer |
+|---|---|
+| `POST /auth/login` with JSON `email`, `password` | `{"access_token","refresh_token","expires_in"}`; 400, 401 or 403 when refused |
+| `POST /auth/refresh` with form fields `grant_type=refresh_token`, `refresh_token` | The same fields; 400 or 401 signs the user out |
+| `POST /auth/logout` with JSON `refresh_token` | Any answer; the device is signed out either way |
+| `GET /me` | `{"name","email"}` |
+| `GET /items?page=1&page_size=20` | `{"items":[{"id","title","created_at"}],"page","page_size","total"}`, newest first |
+
+`/me`, `/items` and `/auth/logout` get `Authorization: Bearer <access token>`, over `https` only. `id` is a string and `created_at` is ISO 8601, for example `2026-12-30T10:00:00Z`.
+
+## Release
 
 ```sh
-flutter run --dart-define-from-file=config/dev.json
 flutter build appbundle --dart-define-from-file=config/prod.json
 ```
 
-The URL must use `https` (debug builds also accept `http` for a local server). A release build with no usable URL refuses login with "API base URL not configured".
-
-| Request | Body | Response |
-|---|---|---|
-| `POST {base}/auth/login` | JSON `{"email", "password"}` | `{"access_token", "refresh_token", "expires_in"}` |
-| `POST {base}/auth/refresh` | form `grant_type=refresh_token&refresh_token=...` | same as login |
-| `POST {base}/auth/logout` | JSON `{"refresh_token"}`, bearer access token | ignored |
-
-## Before you release
-
 - **Android signing:** copy `android/key.properties.example` to `android/key.properties` and fill it in. Without it, release builds are debug-signed and cannot be published.
-- **iOS signing:** choose your team in Xcode (none is set).
+- **iOS signing:** choose your team in Xcode; the project ships without one.
+- Release builds add no log destination and accept only an `https` server address.
 - **Crash reporting:** replace `NoOpCrashReporter` in `lib/di/app_module.dart`.
 - **Icons:** replace the placeholder app icons.
+- Demo mode is part of release builds. For a real app, remove `lib/demo/`, its use in `lib/di/app_module.dart` and `lib/app.dart`, and the switch in Settings.
 
 ## Checks
 
@@ -77,19 +136,22 @@ flutter analyze
 flutter test
 ```
 
+The tests open every showcase entry and use its controls. The [example check](https://github.com/Syzygy-Hub/.github/tree/main/engineering/tooling/example-check) reports a public feature that is not shown and a shared file that differs from Base.
+
 ## Library compatibility
 
-The five layers are pinned to exact versions in `pubspec.yaml`. See the compatibility table in [example-apps-standard.md](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/example-apps-standard.md#4-compatibility-table).
+The table format is in the [example apps standard](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/example-apps-standard.md#4-compatibility-table).
 
 | Example release | Foundation | Core | Services | AI | UI | Status |
 |---|---|---|---|---|---|---|
-| 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | Current |
-| 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Previous release |
-| 1.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Older release |
+| 3.5.7 | 3.5.7 | 3.5.7 | 3.5.7 | 3.5.7 | 3.5.7 | Latest release |
+| 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | Earlier release |
+| 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Earlier release |
+| 1.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Earlier release |
 
 ## Versioning and release
 
-This example versions independently of the Syzygy libraries. Releases are tagged with bare strict semver, for example `3.0.0`, with no `v` prefix. The release workflow creates a GitHub Release from the matching CHANGELOG section. Nothing is published to a registry.
+This example versions independently of the Syzygy libraries. Releases are tagged with bare strict semver, for example `3.5.7`, with no `v` prefix. The release workflow creates a GitHub Release from the matching CHANGELOG section. Nothing is published to a registry.
 
 ## Contributing
 

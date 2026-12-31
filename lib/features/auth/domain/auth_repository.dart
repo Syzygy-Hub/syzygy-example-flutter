@@ -20,6 +20,9 @@ class AuthFailure implements Exception {
 }
 
 abstract interface class AuthRepository {
+  /// False when there is no server, so no sign-in can work.
+  bool get isConfigured;
+
   /// Signs in and stores the session. Throws [AuthFailure].
   Future<void> login({required String email, required String password});
 

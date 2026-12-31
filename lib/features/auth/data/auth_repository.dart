@@ -4,32 +4,30 @@ import 'dart:typed_data';
 import 'package:syzygy_foundation_flutter/syzygy_foundation_flutter.dart';
 import 'package:syzygy_services_flutter/syzygy_services_flutter.dart';
 
-import '../../../config/app_config.dart';
+import '../../../config/app_server.dart';
 import '../domain/auth_repository.dart';
 
 /// [AuthRepository] over the app's REST API; tokens are kept by
 /// [TokenAuthProvider].
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
-    required AppConfig config,
-    required String baseUrl,
+    required AppServer server,
     required NetworkClientProtocol client,
     required TokenAuthProvider authProvider,
-  }) : _config = config,
-       _baseUrl = baseUrl,
+  }) : _server = server,
        _client = client,
        _authProvider = authProvider;
 
-  final AppConfig _config;
-  final String _baseUrl;
+  final AppServer _server;
   final NetworkClientProtocol _client;
   final TokenAuthProvider _authProvider;
 
-  bool get _configured => _config.isDemo || _config.hasUsableBaseUrl;
+  @override
+  bool get isConfigured => _server.isConfigured;
 
   @override
   Future<void> login({required String email, required String password}) async {
-    if (!_configured) {
+    if (!isConfigured) {
       throw const AuthFailure(AuthFailureReason.notConfigured);
     }
     final AuthToken token;
@@ -60,12 +58,15 @@ class AuthRepositoryImpl implements AuthRepository {
     final token = _authProvider.state.token;
     _authProvider.signOut();
     await _authProvider.flush();
-    if (token == null || !_configured) return;
+    if (token == null || !isConfigured) return;
+    // Debug builds may use http, which must never carry the session's tokens.
     try {
       await _client.execute(
-        _post('/auth/logout', {
-          'refresh_token': ?token.refreshToken,
-        }, accessToken: token.accessToken),
+        _server.isSecure
+            ? _post('/auth/logout', {
+                'refresh_token': ?token.refreshToken,
+              }, accessToken: token.accessToken)
+            : _post('/auth/logout', const {}),
       );
     } catch (_) {
       // The local session is already gone; the server call is best effort.
@@ -77,7 +78,7 @@ class AuthRepositoryImpl implements AuthRepository {
     Map<String, String> body, {
     String? accessToken,
   }) => NetworkRequest(
-    url: '$_baseUrl$path',
+    url: '${_server.baseUrl}$path',
     method: NetworkMethod.post,
     headers: {
       'Content-Type': 'application/json',

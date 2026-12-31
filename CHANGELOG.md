@@ -4,6 +4,36 @@ All notable changes to `syzygy-example-flutter` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.7] - 2027-01-01
+
+Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skeleton.
+
+### Added
+- Demo mode, on by default in debug and release builds: a backend inside the app, a badge on every screen, and a switch in Settings
+- Home greets the user from `GET /me`; Activity lists `GET /items` page by page
+- Assistant: a chat with a streamed reply, stop, retry, and a tool that changes the theme
+- AI Settings: Demo, OpenAI-style, Claude or Custom, with the key in the Keychain or Keystore
+- Appearance (System, Light, Dark), kept across restarts with `shared_preferences`
+- Settings can be opened before signing in
+- Showcase: every public feature of the five libraries, with a gallery of every UI component
+- `showcase-coverage.json`: the files shared with Base, and the public names that are not shown, with reasons
+- Tests that open every showcase entry and use its controls
+
+### Changed
+- Minimum iOS 17, Android API 29 and Flutter 3.44.
+- **Breaking:** the Features screen is now Showcase > Together
+- **Breaking:** the demo account works in release builds too, and only while Demo mode is on
+- Signing out clears the user, the activity list, the chat and what the showcase holds
+- The Theme card changes its own preview panel; the look of the app is set in Settings
+- Android builds use NDK 28.2.13676358, the current Flutter default, instead of 29.0.13113456
+
+### Fixed
+- Debug builds accept `http` for `localhost` and `127.0.0.1` only; nothing is sent to any other `http` address
+- Tokens are sent over `https` only: with an `http` address, token refresh is off and sign-out sends no token
+
+### Removed
+- **Breaking:** `DemoTransport` and `ThemeController`
+
 ## [3.5.0] - 2026-12-26
 
 The app is rebuilt from `syzygy-base-flutter` 3.5.0, plus a demo Features screen.
