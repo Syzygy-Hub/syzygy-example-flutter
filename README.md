@@ -95,8 +95,7 @@ The app starts from Base: the same folders, start-up order, crash reporting and 
    git clone https://github.com/Syzygy-Hub/syzygy-example-flutter.git
    cd syzygy-example-flutter
    ```
-2. This version needs the 3.5.7 libraries, and `pubspec.yaml` still pins 3.5.0. Until 3.5.7 is published, build against local clones of the five libraries with a `pubspec_overrides.yaml`, as the [Base README](https://github.com/Syzygy-Hub/syzygy-base-flutter#installation) describes. Git ignores it.
-3. Run the app on a simulator or emulator, and choose **Use the demo account**:
+2. Run the app on a simulator or emulator, and choose **Use the demo account**:
    ```sh
    flutter pub get
    flutter run --dart-define-from-file=config/dev.json
@@ -141,17 +140,18 @@ The tests open every showcase entry and use its controls. The [example check](ht
 
 ## Library compatibility
 
-Version 3.5.7 needs the 3.5.7 libraries; its row is added when it is released. The table format is in the [example apps standard](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/example-apps-standard.md#4-compatibility-table).
+The table format is in the [example apps standard](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/example-apps-standard.md#4-compatibility-table).
 
 | Example release | Foundation | Core | Services | AI | UI | Status |
 |---|---|---|---|---|---|---|
-| 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | Latest release |
+| 3.5.7 | 3.5.7 | 3.5.7 | 3.5.7 | 3.5.7 | 3.5.7 | Latest release |
+| 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | 3.5.0 | Earlier release |
 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Earlier release |
 | 1.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 | Earlier release |
 
 ## Versioning and release
 
-This example versions independently of the Syzygy libraries. Releases are tagged with bare strict semver, for example `3.5.0`, with no `v` prefix. The release workflow creates a GitHub Release from the matching CHANGELOG section. Nothing is published to a registry.
+This example versions independently of the Syzygy libraries. Releases are tagged with bare strict semver, for example `3.5.7`, with no `v` prefix. The release workflow creates a GitHub Release from the matching CHANGELOG section. Nothing is published to a registry.
 
 ## Contributing
 
